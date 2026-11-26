@@ -1,0 +1,46 @@
+# bsbingo — Context & Decisions
+
+Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Append new decisions; don't rewrite history (mark superseded ones instead).
+
+## Background
+
+- Joke/gag project: a multi-user "bullshit bingo" for meetings. Keep it simple & silly.
+- Hosting: a Debian 11 ("bullseye") VM with Apache already running; owner has root but wants minimal setup effort. AWS Amplify was mentioned as a possible alternative.
+- Admin creates sessions; session links are shared by mail (copy+paste).
+
+## Original desiderata (2026-11-26, paraphrased)
+
+- Browser front-end; back-end on Debian 11 + Apache.
+- Admin-only session creation (`.htpasswd`-style auth): board size (3×3 only), TARGET list, "create session" → shareable link.
+- Players enter a name; unknown name → new random board (TARGETS without repetition, FREE spaces fill gaps); known name → board restored.
+- Clicking a cell marks it CALLED (semi-transparent red overlay).
+- Full row/column/diagonal → all other players see "[USER]: BINGO!".
+- Nice-to-haves: debounced "TARGET called" notifications to others; blinking BINGO; admin option for an audio signal on BINGO.
+
+## Decisions
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| ~~D-01~~ | ~~PHP 7.4 + SQLite + vanilla JS via mod_php.~~ *Superseded by D-14.* | |
+| D-02 | Not targeting AWS Amplify. | Amplify hosts static front-ends + serverless (Lambda/AppSync) back-ends; it would need a different architecture (e.g. DynamoDB + AppSync subscriptions). Not worth it for a gag; the Debian box is available. Revisit only if the VM goes away. |
+| D-03 | **Short polling (~2 s)** instead of WebSockets/SSE. | WebSockets need a long-running process + `proxy_wstunnel`; SSE under mod_php ties up one Apache worker per client. Polling is dumb, robust, and plenty fast for a meeting gag at this scale. |
+| D-04 | Admin auth by **Apache Basic Auth** on `admin/` (not in PHP). | Matches the ".htpasswd" wish; zero auth code in the app. HTTPS recommended. Plus a custom-header check on admin POSTs as a cheap CSRF guard. |
+| D-05 | Session ID = random 12-char token in the query string (`?s=…`). Link possession = access. | Shared by mail anyway; no `mod_rewrite` needed. |
+| D-06 | Player identity = name only, case-insensitive, no password; remembered in `localStorage`. | Requested behaviour ("known name → restore board"). Impersonation is possible and accepted (it's a joke). |
+| D-07 | FREE cells are **pre-called** and not clickable. | Classic bingo free-space semantics. Note: with few TARGETS a board may start with a BINGO line already complete — no BINGO event is emitted at board creation (only on increases caused by a click). Silly, acceptable. |
+| D-08 | If there are more TARGETS than cells, each board gets a random **subset**. | Makes boards differ between players, which is the point of bingo. |
+| D-09 | CALL notifications debounced **server-side** (5 s `visible_at`, cancel on un-call); poll cursor is a server **timestamp**. | Server-side debounce means a mis-click never leaks to anyone regardless of client behaviour. Delayed visibility breaks id-based cursors (a lower-id event can become visible after a higher-id one), hence timestamps. All timestamps come from the single server clock. |
+| D-10 | BINGO events: emitted whenever the count of complete lines **increases**; **not** debounced; never retracted. | Simple, immediate, funny. Re-triggering via un-call/re-call is a feature, not a bug. |
+| D-11 | Sound is synthesized via Web Audio (no asset files); per-session admin switch + per-client mute. | No binary assets to ship; browsers need a user gesture to unlock audio — the "Play" click provides it. |
+| D-12 | Sessions are immutable and never auto-expire; admin can list & delete. | Minimal admin UI; small scale makes cleanup a non-issue. |
+| D-13 | Board size is a parameter everywhere, but only 3×3 offered. | Per desiderata; cheap to keep generic. |
+| D-14 | **Perl 5.32 CGI + SQLite (DBI/DBD::SQLite) + vanilla JS** (2026-11-26). | Owner is a Perl fan. Plain CGI under the existing Apache is as low-setup as PHP (`a2enmod cgid` + two Debian packages), no daemon. Per-request process start (~30–50 ms) is fine at this scale; Plack/FastCGI is an upgrade path that keeps the API. Node (via `nvm`) was offered but rejected: it would need a long-running process, a systemd unit and an Apache reverse proxy. Raw CGI parsing instead of `CGI.pm` because the API is JSON-only and tiny. |
+| D-15 | Scale: max ~10 players per session; CPAN modules allowed if they make the code cleaner (prefer Debian-packaged ones; else `cpanfile` + `cpanm -L local`). (2026-11-26) | Owner input. Confirms polling + CGI is ample. |
+
+## Open questions
+
+- Should the player see their *own* CALL toasts? (Currently: no.)
+- Should the admin page also be able to *view* a session's live state (all boards)? Fun, but not requested.
+- URL prefix `/bsbingo/` OK, or does the VM have a dedicated vhost/hostname for this?
+- Is HTTPS already configured on the Apache instance? (Affects Basic Auth safety.)
+- Silly theming (cow 🐮 for FREE cells?) — to be decided at implementation time.
