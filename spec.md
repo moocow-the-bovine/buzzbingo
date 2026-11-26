@@ -14,18 +14,18 @@ Rationale and decision history live in [`context.md`](context.md). Requirement I
 
 ### Glossary
 
-| Term | Meaning |
-|------|---------|
-| ADMIN | The single privileged user; authenticated by Apache HTTP Basic Auth (`.htpasswd`). |
-| SESSION | One game instance: a board size, a TARGET list, options, and its players. Identified by an unguessable token. |
-| TARGET | One word or phrase from the session's list. |
-| USER / PLAYER | A person in a session, identified only by the name they enter. |
-| BOARD | A player's N×N grid; each cell holds a TARGET or is a FREE space. |
-| FREE | A filler cell used when there are fewer TARGETS than cells. |
-| CALLED | A cell the player has marked. |
-| LINE | A full row, column, or diagonal of the board. |
-| BINGO | A player has every cell of at least one LINE called. |
-| EVENT | A notification-worthy occurrence (CALL, BINGO, JOIN) broadcast to a session's players. |
+| Term          | Meaning                                                                                                       |
+|---------------|---------------------------------------------------------------------------------------------------------------|
+| ADMIN         | The single privileged user; authenticated by Apache HTTP Basic Auth (`.htpasswd`).                            |
+| SESSION       | One game instance: a board size, a TARGET list, options, and its players. Identified by an unguessable token. |
+| TARGET        | One word or phrase from the session's list.                                                                   |
+| USER / PLAYER | A person in a session, identified only by the name they enter.                                                |
+| BOARD         | A player's N×N grid; each cell holds a TARGET or is a FREE space.                                             |
+| FREE          | A filler cell used when there are fewer TARGETS than cells.                                                   |
+| CALLED        | A cell the player has marked.                                                                                 |
+| LINE          | A full row, column, or diagonal of the board.                                                                 |
+| BINGO         | A player has every cell of at least one LINE called.                                                          |
+| EVENT         | A notification-worthy occurrence (CALL, BINGO, JOIN) broadcast to a session's players.                        |
 
 ---
 
@@ -238,6 +238,7 @@ CREATE INDEX events_poll ON events(session_id, visible_at);
 
 ## 11. Out of scope (for now)
 
+- Stale session cleanup (cron-job?)
 - Board sizes other than 3×3 (but code is parameterized by `size`).
 - Multiple admins, admin-per-session ownership.
 - Player passwords / anti-impersonation.
