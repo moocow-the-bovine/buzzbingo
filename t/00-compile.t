@@ -1,0 +1,16 @@
+use strict;
+use warnings;
+use utf8;
+use Test::More;
+
+for my $module (qw(
+    BuzzBingo::Config
+    BuzzBingo::Error
+    BuzzBingo::Util
+    BuzzBingo::Board
+    BuzzBingo::DB
+)) {
+    use_ok($module) or BAIL_OUT("$module does not compile");
+}
+
+done_testing;

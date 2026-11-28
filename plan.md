@@ -28,47 +28,47 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 ## 2. Core modules (no HTTP)
 
 ### 2.1 `BuzzBingo::Config`
-- [ ] Defaults: `data_dir` (default `<app root>/data`, with app root found via `__FILE__`), `db_file` (`buzzbingo.sqlite`), `poll_ms` 2000, `debounce_s` 5, `size` 3, `max_targets` 200, `max_target_len` 100, `max_name_len` 40, `max_title_len` 100, `base_url` (undef).
-- [ ] Each value can be overridden by `BUZZBINGO_<UPPERCASE_KEY>` from `%ENV` (R-DEPLOY-5, D-18). Read the environment on each call rather than caching it at load time, so tests can set `%ENV` per test.
-- [ ] Accessor: `BuzzBingo::Config->get('debounce_s')`, or a plain hashref function. Keep it trivial.
+- [x] Defaults: `data_dir` (default `<app root>/data`, with app root found via `__FILE__`), `db_file` (`buzzbingo.sqlite`), `poll_ms` 2000, `debounce_s` 5, `size` 3, `max_targets` 200, `max_target_len` 100, `max_name_len` 40, `max_title_len` 100, `base_url` (undef).
+- [x] Each value can be overridden by `BUZZBINGO_<UPPERCASE_KEY>` from `%ENV` (R-DEPLOY-5, D-18). Read the environment on each call rather than caching it at load time, so tests can set `%ENV` per test.
+- [x] Accessor: `BuzzBingo::Config->get('debounce_s')`, or a plain hashref function. Keep it trivial.
 
 ### 2.2 `BuzzBingo::Util`
-- [ ] `normalize_ws($s)`: trim, then collapse internal whitespace (Unicode-aware `\s`).
-- [ ] `normalize_targets($text)` per R-ADM-3:
+- [x] `normalize_ws($s)`: trim, then collapse internal whitespace (Unicode-aware `\s`).
+- [x] `normalize_targets($text)` per R-ADM-3:
   - split on newlines and normalize each line;
   - drop empty lines;
   - de-duplicate case-insensitively with `fc`, keeping the first spelling;
   - enforce the length and count limits by dying with a user-facing message.
-- [ ] `normalize_name($s)`: returns `($display, $key)`, with `$key = fc($display)`. Enforces 1–40 chars (R-LOGIN-2).
-- [ ] `new_token()`: 12 chars of `[a-z0-9]` from `/dev/urandom` (R-SESS-1). Use rejection sampling to avoid modulo bias, since it costs nothing.
-- [ ] `seed_rng()`: `srand` from `/dev/urandom` (R-BOARD-2).
-- [ ] JSON helpers: one shared `JSON::PP->new->utf8->canonical` object; `json_response($status, $data)` returns a PSGI triple with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`; `json_error($status, $msg)` returns the same with `{error => …}`.
-- [ ] `now()`: `Time::HiRes::time`. All code calls it as `BuzzBingo::Util::now()` (fully qualified, never imported), so tests can override it with `local *BuzzBingo::Util::now = sub { $t }` (D-24).
+- [x] `normalize_name($s)`: returns `($display, $key)`, with `$key = fc($display)`. Enforces 1–40 chars (R-LOGIN-2).
+- [x] `new_token()`: 12 chars of `[a-z0-9]` from `/dev/urandom` (R-SESS-1). Use rejection sampling to avoid modulo bias, since it costs nothing.
+- [x] `seed_rng()`: `srand` from `/dev/urandom` (R-BOARD-2).
+- [x] JSON helpers: one shared `JSON::PP->new->utf8->canonical` object; `json_response($status, $data)` returns a PSGI triple with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`; `json_error($status, $msg)` returns the same with `{error => …}`.
+- [x] `now()`: `Time::HiRes::time`. All code calls it as `BuzzBingo::Util::now()` (fully qualified, never imported), so tests can override it with `local *BuzzBingo::Util::now = sub { $t }` (D-24).
 
 ### 2.3 `BuzzBingo::Board` (pure functions)
-- [ ] `generate($size, \@targets)` returns an arrayref of `{text => $t, free => JSON false}` / `{text => undef, free => JSON true}` cells (R-BOARD-1/2):
+- [x] `generate($size, \@targets)` returns an arrayref of `{text => $t, free => JSON false}` / `{text => undef, free => JSON true}` cells (R-BOARD-1/2):
   - pick a random subset if there are more TARGETS than cells;
   - pad with FREE cells if there are fewer;
   - shuffle with `List::Util::shuffle`.
-- [ ] `initial_called(\@cells)`: an arrayref of booleans, true exactly for FREE cells (R-BOARD-4).
-- [ ] `lines($size)`: index lists for N rows, N columns and 2 diagonals. Memoize per size.
-- [ ] `complete_lines($size, \@called)`: the count (or list) of fully called lines (R-BINGO-1).
+- [x] `initial_called(\@cells)`: an arrayref of booleans, true exactly for FREE cells (R-BOARD-4).
+- [x] `lines($size)`: index lists for N rows, N columns and 2 diagonals. Memoize per size.
+- [x] `complete_lines($size, \@called)`: the count (or list) of fully called lines (R-BINGO-1).
 
 ### 2.4 `BuzzBingo::DB`
-- [ ] `dbh()`: connect with `RaiseError`, `AutoCommit`, `sqlite_unicode => 1`; then run the R-DB-1 pragmas: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=3000`. Cache one handle per process. Provide a test hook (`reset()`) to reconnect after `BUZZBINGO_DATA_DIR` changes.
-- [ ] Bootstrap the schema from spec §9 with `CREATE TABLE IF NOT EXISTS …` on first connect (R-DEPLOY-2). Store the schema version in `PRAGMA user_version = 1` for future migrations.
-- [ ] Create `data_dir` if it's missing. If it isn't writable, die with a clear message that the CGI turns into a 500 JSON error.
+- [x] `dbh()`: connect with `RaiseError`, `AutoCommit`, `sqlite_unicode => 1`; then run the R-DB-1 pragmas: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=3000`. Cache one handle per process. Provide a test hook (`reset()`) to reconnect after `BUZZBINGO_DATA_DIR` changes.
+- [x] Bootstrap the schema from spec §9 with `CREATE TABLE IF NOT EXISTS …` on first connect (R-DEPLOY-2). Store the schema version in `PRAGMA user_version = 1` for future migrations.
+- [x] Create `data_dir` if it's missing. If it isn't writable, die with a clear message that the CGI turns into a 500 JSON error.
 
 ### 2.5 Unit tests
-- [ ] `t/00-compile.t`: every module compiles.
-- [ ] `t/10-util.t`:
+- [x] `t/00-compile.t`: every module compiles.
+- [x] `t/10-util.t`:
   - whitespace normalization;
   - TARGET de-duplication (case-insensitive, first spelling wins);
   - empty-line dropping;
   - limit violations;
   - name normalization and key;
   - token format, plus uniqueness over 1000 draws.
-- [ ] `t/20-board.t`, for |T| = 0, 5, 9 and 50:
+- [x] `t/20-board.t`, for |T| = 0, 5, 9 and 50:
   - correct cell count;
   - no repeated TARGET;
   - FREE count = max(0, 9 − |T|);
@@ -77,13 +77,13 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - `lines(3)` gives 8 lines;
   - `complete_lines` is right for empty, row, column, diagonal, two-lines and full boards.
   - Run generation many times and check that FREE positions vary (a cheap randomness sanity check, not a statistical test).
-- [ ] `t/30-db.t`: fresh temp `BUZZBINGO_DATA_DIR` (`File::Temp`), schema gets created, pragmas take effect, cascade delete works.
-- [ ] `prove -l t` is green.
-- [ ] Commit: "Add core modules (config, util, board, db) with tests".
+- [x] `t/30-db.t`: fresh temp `BUZZBINGO_DATA_DIR` (`File::Temp`), schema gets created, pragmas take effect, cascade delete works.
+- [x] `prove -l t` is green.
+- [x] Commit: "Add core modules (config, util, board, db) with tests".
 
 ## 3. Player API — `BuzzBingo::App`
 
-- [ ] `BuzzBingo::App->to_app` returns a PSGI coderef that uses `Plack::Request`. It dispatches on `action` (query param for GET, JSON body field or query param for POST). Unknown action → 400; wrong method → 405. It wraps every handler in `eval`: user-facing errors become 400/404, and anything else becomes 500 with a generic message, with details sent to `STDERR` (the Apache error log).
+- [ ] `BuzzBingo::App->to_app` returns a PSGI coderef that uses `Plack::Request`. It dispatches on `action` (query param for GET, JSON body field or query param for POST). Unknown action → 400; wrong method → 405. It wraps every handler in `eval`: user-facing errors become 400/404, and anything else becomes 500 with a generic message, with details sent to `STDERR` (the Apache error log). Request bodies over 64 KiB (`Content-Length` or actual read) are rejected with 413 before JSON parsing; malformed JSON → 400.
 - [ ] Session lookup helper: unknown `s` → 404 `{"error": "No such session. Ask your admin for a fresh link."}` (R-SESS-2).
 - [ ] Player lookup helper: by `(session_id, name_key)`. Unknown → 404 (e.g. a session deleted and recreated, or a stale `localStorage`); the client then falls back to the name prompt.
 - [ ] `session` (GET): `{title, size, sound, poll_ms}`. Including `poll_ms` lets the client use the configured interval.
@@ -245,7 +245,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 ## 9. Target deployment (later, with owner; D-17, D-21)
 
 - [ ] On the Debian 11 VM (or a Debian 11 test VM): `apt install libdbi-perl libdbd-sqlite3-perl libplack-perl`, `a2enmod cgid`, clone, `data/` ownership, htpasswd, enable the conf, reload.
-- [ ] Run `prove -l t` there (Perl 5.32), to confirm D-17.
+- [ ] Run `prove -l t` there (Perl 5.32), to confirm D-17. In particular `t/30-db.t`: explicit `BEGIN IMMEDIATE` / AutoCommit handling with DBD::SQLite 1.66 (D-31).
 - [ ] Walk through all spec §12 manual items on the real host over HTTPS.
 - [ ] Optional: a quick check on Ubuntu 22.04/24.04 (nice-to-have).
 - [ ] Fix and commit any findings.
