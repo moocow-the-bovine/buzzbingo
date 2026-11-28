@@ -14,3 +14,9 @@
 *.swp
 *.swo
 .DS_Store
+
+# playwright MCP server
+.playwright-mcp
+
+# misc moocow stuff
+save
