@@ -34,13 +34,23 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-11 | Sound is synthesized via Web Audio (no asset files); per-session admin switch + per-client mute. | No binary assets to ship; browsers need a user gesture to unlock audio — the "Play" click provides it. |
 | D-12 | Sessions are immutable and never auto-expire; admin can list & delete. | Minimal admin UI; small scale makes cleanup a non-issue. |
 | D-13 | Board size is a parameter everywhere, but only 3×3 offered. | Per desiderata; cheap to keep generic. |
-| D-14 | **Perl 5.32 CGI + SQLite (DBI/DBD::SQLite) + vanilla JS** (2026-11-26). | Owner is a Perl fan. Plain CGI under the existing Apache is as low-setup as PHP (`a2enmod cgid` + two Debian packages), no daemon. Per-request process start (~30–50 ms) is fine at this scale; Plack/FastCGI is an upgrade path that keeps the API. Node (via `nvm`) was offered but rejected: it would need a long-running process, a systemd unit and an Apache reverse proxy. Raw CGI parsing instead of `CGI.pm` because the API is JSON-only and tiny. |
+| D-14 | **Perl 5.32 CGI + SQLite (DBI/DBD::SQLite) + vanilla JS** (2026-11-26). | Owner is a Perl fan. Plain CGI under the existing Apache is as low-setup as PHP (`a2enmod cgid` + two Debian packages), no daemon. Per-request process start (~30–50 ms) is fine at this scale; Plack/FastCGI is an upgrade path that keeps the API. Node (via `nvm`) was offered but rejected: it would need a long-running process, a systemd unit and an Apache reverse proxy. ~~Raw CGI parsing instead of `CGI.pm`.~~ *Request handling superseded by D-16.* |
 | D-15 | Scale: max ~10 players per session; CPAN modules allowed if they make the code cleaner (prefer Debian-packaged ones; else `cpanfile` + `cpanm -L local`). (2026-11-26) | Owner input. Confirms polling + CGI is ample. |
+| D-16 | Back-end written as **Plack/PSGI** apps, run as CGI via `Plack::Handler::CGI`. (2026-11-28) | Debian-packaged (`libplack-perl`); gives Apache-free local dev (`plackup`), HTTP-level tests (`Plack::Test`), and a trivial FastCGI upgrade path. |
+| D-17 | Target **Perl 5.32** (Debian 11); dev machine is Debian 12 (5.36). Ubuntu 22.04/24.04 support is a nice-to-have. Real-target testing (VM or Debian 11 VM) deferred until deployment. (2026-11-28) | Owner input. Avoid 5.36-only features (`builtin::`, `use v5.36` bundle). |
+| D-18 | URL prefix default `/bsbingo`, configurable at install time via one `Define` in the Apache snippet; app derives URLs from the request, optional `BSBINGO_BASE_URL` override; other config via `BSBINGO_*` env vars. (2026-11-28) | Owner wants the prefix configurable (Apache config and/or env). Deriving from the request keeps it to a single knob. |
+| D-19 | HTTPS is available on the target Apache and assumed. (2026-11-28) | Owner input; makes Basic Auth acceptable (D-04). |
+| D-20 | Theming: 🐮 for FREE cells; silly tone encouraged. (2026-11-28) | Owner input. |
+| D-21 | Deploy via `git clone` into `/opt/bsbingo`, update with `git pull`; README + shipped Apache snippet. (2026-11-28) | Owner input; simplest thing that works. |
+| D-22 | Tests: `prove` with Test::More + Plack::Test; manual browser checklist (spec §12); no JS test framework. (2026-11-28) | Owner input. |
+| D-23 | Workflow: small commits on branch `initial-build`; owner merges to `main` locally. No remote yet (GitHub later). (2026-11-28) | Owner input. |
+
+## Maybe later
+
+- Players see toasts for their *own* CALL events (owner ambivalent; currently: no).
+- Admin live view of a session (all boards and their state).
+- Stale session cleanup (cron job?) — also listed in spec §11.
 
 ## Open questions
 
-- Should the player see their *own* CALL toasts? (Currently: no.)
-- Should the admin page also be able to *view* a session's live state (all boards)? Fun, but not requested.
-- URL prefix `/bsbingo/` OK, or does the VM have a dedicated vhost/hostname for this?
-- Is HTTPS already configured on the Apache instance? (Affects Basic Auth safety.)
-- Silly theming (cow 🐮 for FREE cells?) — to be decided at implementation time.
+_None currently._ (Answered questions from 2026-11-26/28 are folded into D-16 … D-23 and "Maybe later".)

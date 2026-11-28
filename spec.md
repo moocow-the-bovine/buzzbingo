@@ -31,31 +31,32 @@ Rationale and decision history live in [`context.md`](context.md). Requirement I
 
 ## 2. Tech stack & deployment
 
-- **R-STACK-1** Back-end: **Perl 5.32** (Debian 11 stock) as plain **CGI scripts** run by the existing Apache (`mod_cgid`). Storage: **SQLite 3** via DBI + DBD::SQLite (`libdbd-sqlite3-perl`). JSON via core `JSON::PP` (no XS module required). No web framework required.
-- **R-STACK-1a** CGI scripts are thin: `use FindBin; use lib "$FindBin::Bin/../lib";` then dispatch into shared modules under `lib/BSBingo/`. No `CGI.pm` dependency: request parsing (query string, JSON body, `REQUEST_METHOD`) is a few lines in `BSBingo::Web`.
+- **R-STACK-1** Back-end: **Perl 5.32** (Debian 11 stock) written as **PSGI apps using Plack** (`libplack-perl`), deployed as plain **CGI** under the existing Apache (`mod_cgid`) via `Plack::Handler::CGI`. Storage: **SQLite 3** via DBI + DBD::SQLite (`libdbd-sqlite3-perl`). JSON via core `JSON::PP` (no XS module required). No web framework required.
+- **R-STACK-1a** CGI entry points are 3-liners: `use FindBin; use lib "$FindBin::Bin/../lib";` (adjusted per depth) then `Plack::Handler::CGI->new->run(BSBingo::App->to_app)` (resp. `BSBingo::Admin`). All logic lives in modules under `lib/BSBingo/`, using `Plack::Request`/`Plack::Response`. No `CGI.pm`.
+- **R-STACK-1b** Local development runs without Apache: `plackup bin/dev.psgi` serves `www/` statically and mounts both apps at the same paths as production (admin auth via `Plack::Middleware::Auth::Basic` with a fixed dev password, or none).
 - **R-STACK-2** Front-end: a single static HTML page + one vanilla JavaScript file + one CSS file. No build step, no npm, no external CDNs.
 - **R-STACK-3** Live updates by **short polling** (client polls every ~2 s). No WebSockets, no daemons, no systemd units.
-- **R-STACK-4** Perl code: `use strict; use warnings; use utf8;`, must run on Perl 5.32. CPAN modules are allowed where they make the code cleaner; prefer ones packaged in Debian 11 (`apt install lib…-perl`), otherwise list them in a `cpanfile` and install with `cpanm -L local` into the app directory (`use lib` picks up `local/lib/perl5`; `local/` is git-ignored). UTF-8 throughout (`sqlite_unicode => 1`, JSON encoded/decoded as UTF-8).
+- **R-STACK-4** Perl code: `use strict; use warnings; use utf8;`, must run on Perl 5.32. CPAN modules are allowed where they make the code cleaner; prefer ones packaged in Debian 11 (`apt install lib…-perl`), otherwise list them in a `cpanfile` and install with `cpanm -L local` into the app directory (`use lib` picks up `local/lib/perl5`; `local/` is git-ignored). UTF-8 throughout (`sqlite_unicode => 1`, JSON encoded/decoded as UTF-8). Nice-to-have (not required): also runs on Ubuntu 22.04 / 24.04 — so avoid Debian-specific paths in code.
 - **R-STACK-5** JS targets current evergreen browsers (ES2020, `fetch`, no transpiling).
 
 ### 2.1 Installation (target: ≤ 10 minutes)
 
 ```sh
-apt install libdbi-perl libdbd-sqlite3-perl   # Debian 11 packages
+apt install libdbi-perl libdbd-sqlite3-perl libplack-perl   # Debian 11 packages
 a2enmod cgid
-# copy repo to e.g. /opt/bsbingo
+git clone <repo> /opt/bsbingo                 # updates: git -C /opt/bsbingo pull
 install -d -o www-data -g www-data /opt/bsbingo/data
 htpasswd -c /etc/apache2/bsbingo.htpasswd admin
 cp /opt/bsbingo/deploy/apache-bsbingo.conf /etc/apache2/conf-available/bsbingo.conf
 a2enconf bsbingo && systemctl reload apache2
 ```
 
-- **R-DEPLOY-1** The app is served under a URL prefix (default `/bsbingo/`) via an Apache `Alias`; no dedicated vhost and no `mod_rewrite` required.
+- **R-DEPLOY-1** The app is served under a URL prefix via an Apache `Alias`; no dedicated vhost and no `mod_rewrite` required. The prefix (default `/bsbingo`) is **configurable at install time** in exactly one place: a `Define BSBINGO_PREFIX /bsbingo` line at the top of the shipped Apache snippet, used by its `Alias`/`<Location>` directives. The app never hard-codes the prefix: front-end URLs are relative, and the server derives absolute session URLs from the request (scheme + host + script path). An optional env var `BSBINGO_BASE_URL` (set via `SetEnv`) overrides the derived base URL, e.g. behind a proxy.
 - **R-DEPLOY-2** The SQLite database lives in `data/` **outside** the web-served directory and must be writable by `www-data`. The schema is created automatically on first request.
 - **R-DEPLOY-1a** The shipped Apache snippet enables CGI for `*.cgi` under the app directory only (`Options +ExecCGI`, `AddHandler cgi-script .cgi`); CGI scripts must be executable.
 - **R-DEPLOY-3** The `admin/` sub-path is protected by `AuthType Basic` using the `.htpasswd` file, configured in the shipped Apache snippet (`deploy/apache-bsbingo.conf`).
-- **R-DEPLOY-4** HTTPS is strongly recommended (Basic Auth credentials are otherwise sent in clear text); the app itself is agnostic.
-- **R-DEPLOY-5** Configuration (DB path, poll interval, debounce, limits) lives in a single `lib/BSBingo/Config.pm` with sane defaults.
+- **R-DEPLOY-4** HTTPS is assumed (the target Apache already has it); Basic Auth relies on it. The app itself is scheme-agnostic.
+- **R-DEPLOY-5** Configuration (DB path, poll interval, debounce, limits) lives in a single `lib/BSBingo/Config.pm` with sane defaults, each overridable by an environment variable (`BSBINGO_DATA_DIR`, `BSBINGO_POLL_MS`, `BSBINGO_DEBOUNCE_S`, …) set via `SetEnv` in the Apache snippet or in the shell for `plackup`/tests.
 
 ### 2.2 Repository layout
 
@@ -65,8 +66,13 @@ lib/BSBingo/           # shared Perl modules
   Config.pm           # settings (paths, timings, limits)
   DB.pm               # connection, schema bootstrap
   Board.pm            # board generation, line/BINGO detection
-  Web.pm              # tiny request/JSON-response helpers
-www/                  # Apache Alias target (/bsbingo/)
+  Util.pm             # JSON responses, input normalization, tokens
+  App.pm              # player PSGI app (api.cgi)
+  Admin.pm            # admin PSGI app (admin/api.cgi)
+bin/dev.psgi          # local dev server (plackup)
+t/                    # tests (prove -l t)
+cpanfile              # Perl deps (all Debian-packaged for now)
+www/                  # Apache Alias target (<prefix>/)
   index.html          # player page (session token in query string)
   app.js, style.css
   api.cgi             # player JSON API
@@ -82,7 +88,7 @@ deploy/apache-bsbingo.conf
 
 ## 3. Admin: session creation
 
-- **R-ADM-1** The admin page is at `/bsbingo/admin/` and requires Basic Auth (enforced by Apache, not by app code).
+- **R-ADM-1** The admin page is at `<prefix>/admin/` and requires Basic Auth (enforced by Apache, not by app code).
 - **R-ADM-2** The creation form has:
   - **Board size**: a select with the single option `3×3` (default). The data model and code take `size` as a parameter so other sizes can be added later.
   - **TARGETS**: a textarea, **one TARGET per line**.
@@ -130,7 +136,7 @@ For board size N (N = 3), cell count C = N².
 ### 6.1 Board UI
 
 - **R-PLAY-1** The board is an N×N CSS grid of square-ish cells; TARGET text is centered and wraps; long text shrinks font size to fit. Must be usable on a phone (portrait) and desktop.
-- **R-PLAY-2** FREE cells show "FREE" (or a silly icon, e.g. 🐮) and are rendered as already called.
+- **R-PLAY-2** FREE cells show a 🐮 (with "FREE" as accessible label/tooltip) and are rendered as already called.
 - **R-PLAY-3** Clicking a non-FREE cell **toggles** its CALLED state. A CALLED cell is overlaid with a semi-transparent red marker (e.g. a big red ✕ / dauber circle at ~50 % opacity); the text stays readable underneath.
 - **R-PLAY-4** Toggle is optimistic in the UI and sent to the server as an idempotent "set cell i to called=true/false" request. On failure the UI reverts and shows a small error toast.
 - **R-PLAY-5** A header shows: session title, the player's name, and a compact list of the session's players (name + 🎉 if they have a BINGO).
@@ -238,6 +244,8 @@ CREATE INDEX events_poll ON events(session_id, visible_at);
 
 ## 11. Out of scope (for now)
 
+See also the "Maybe later" list in [`context.md`](context.md).
+
 - Stale session cleanup (cron-job?)
 - Board sizes other than 3×3 (but code is parameterized by `size`).
 - Multiple admins, admin-per-session ownership.
@@ -247,6 +255,10 @@ CREATE INDEX events_poll ON events(session_id, visible_at);
 - Internationalization.
 
 ## 12. Acceptance checklist
+
+Automated: `prove -l t` passes on Perl 5.32 and 5.36 — unit tests for TARGET/name normalization, board generation (sizes, no repeats, FREE fill, subset choice), line detection, and API tests via `Plack::Test` covering login/restore, cell toggling, BINGO events, CALL debounce + cancellation, admin create/list/delete, and error cases.
+
+Manual (browser, against `plackup` locally and then the real VM):
 
 1. Fresh Debian 11 + Apache: install per §2.1 works; `/bsbingo/admin/` prompts for a password.
 2. Admin creates a 3×3 session with 5 TARGETS → URL shown, copy button works.
