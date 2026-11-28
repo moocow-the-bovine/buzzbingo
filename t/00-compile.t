@@ -11,6 +11,7 @@ for my $module (qw(
     BuzzBingo::DB
     BuzzBingo::Web
     BuzzBingo::App
+    BuzzBingo::Admin
 )) {
     use_ok($module) or BAIL_OUT("$module does not compile");
 }

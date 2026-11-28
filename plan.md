@@ -124,27 +124,27 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 4. Admin API — `BuzzBingo::Admin`
 
-- [ ] Same dispatch/error scaffold as `App`. Factor the shared parts into a small base (e.g. `BuzzBingo::Util::dispatch(\%handlers)`) instead of copy-pasting.
-- [ ] CSRF guard: every POST must carry `X-Requested-With: buzzbingo`, otherwise 403 (R-API-1).
-- [ ] Base URL for session links (R-DEPLOY-1, D-18):
+- [x] Same dispatch/error scaffold as `App`. Factor the shared parts into a small base (e.g. `BuzzBingo::Util::dispatch(\%handlers)`) instead of copy-pasting.
+- [x] CSRF guard: every POST must carry `X-Requested-With: buzzbingo`, otherwise 403 (R-API-1).
+- [x] Base URL for session links (R-DEPLOY-1, D-18):
   - if `base_url` is set in config, use it;
   - otherwise build it from the request: `$req->base` with the trailing `admin/api.cgi` stripped (via `SCRIPT_NAME` under CGI, mount path under `plackup`).
   - Session URL = `<base>/?s=<token>`.
-- [ ] `create` (POST) (R-ADM-2..4, R-SESS-1):
+- [x] `create` (POST) (R-ADM-2..4, R-SESS-1):
   - validate `size` (only 3 is allowed for now, but the check is generic);
   - normalize the title (default "BuzzBingo", ≤ 100 chars), the TARGETS and `sound`;
   - insert with a new token, retrying on the (astronomically unlikely) PK collision.
   - Returns `{id, url}`.
-- [ ] `list` (GET) (R-ADM-5): sessions newest first, with player counts (`LEFT JOIN … GROUP BY`) and URLs.
-- [ ] `delete` (POST): delete by id (cascades); unknown id → 404.
-- [ ] No auth code in the app: Apache enforces it (R-ADM-1, D-04).
-- [ ] `t/50-admin.t`:
+- [x] `list` (GET) (R-ADM-5): sessions newest first, with player counts (`LEFT JOIN … GROUP BY`) and URLs.
+- [x] `delete` (POST): delete by id (cascades); unknown id → 404.
+- [x] No auth code in the app: Apache enforces it (R-ADM-1, D-04).
+- [x] `t/50-admin.t`:
   - `create` happy path: TARGETS are normalized in the DB, the URL is shaped right, and `base_url` override works;
   - validation errors;
   - missing CSRF header → 403;
   - `list` order and counts;
   - `delete` cascades: the player API afterwards returns 404 for that session.
-- [ ] Commit: "Add admin API".
+- [x] Commit: "Add admin API".
 
 ## 5. Entry points & dev server
 
@@ -227,7 +227,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - local dev (`plackup bin/dev.psgi`);
   - dev/test-only packages (`libhttp-message-perl` for `HTTP::Request::Common`, not needed in production);
   - tests (`prove -l t`);
-  - configuration env vars;
+  - configuration env vars; note that `BUZZBINGO_BASE_URL` must be an absolute URL (scheme + host), or session links won't be absolute (R-ADM-4);
   - troubleshooting: `data/` permissions, `a2enmod cgid`, the Apache error log.
 - [ ] Commit: "Add Apache config and README".
 
@@ -237,6 +237,9 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - R-LOGIN-1 and §12 item 1 still hard-code `/buzzbingo/`; change them to `<prefix>/`;
   - R-NF-1 says "can be wrapped in Plack/FastCGI"; it's already Plack, so rephrase to "switched to FastCGI";
   - `session` now also returns `poll_ms`.
+  - §2.2 layout: add `Error.pm` and `Web.pm` (D-29, D-34);
+  - §8.1: `login`/`poll` `now` is the cursor (server time − 1 ms, D-35);
+  - §8.2: `create` `size` optional; `list` items also carry `size`, `sound` (D-37); `board_sizes` config (D-36).
 - [ ] Record any new decisions made during implementation in `context.md` (D-24 … D-26 already record the plan-review answers).
 - [ ] Full `prove -l t` run; `perl -c` on both CGI scripts.
 - [ ] Commit: "Sync spec/context with implementation".
