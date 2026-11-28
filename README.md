@@ -101,15 +101,21 @@ No restart is needed: every request runs a fresh CGI process. The database schem
 
 The defaults are fine for most setups. Each setting can be overridden with an environment variable, which for Apache means a `SetEnv` line inside the `<Directory …/www>` block of the config snippet (commented-out examples are there):
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `BUZZBINGO_DATA_DIR` | `<checkout>/data` | Directory for `buzzbingo.sqlite`. It must be writable by the web server. |
-| `BUZZBINGO_BASE_URL` | *(unset)* | Public base URL for session links, e.g. `https://bingo.example.org/buzzbingo`. See below. |
-| `BUZZBINGO_POLL_MS` | `2000` | How often clients poll for news (ms). |
-| `BUZZBINGO_DEBOUNCE_S` | `5` | Delay before other players see a "called" notification; un-calling within it cancels the notification. |
-| `BUZZBINGO_BOARD_SIZES` | `3` | Comma-separated board sizes the admin API accepts. The admin page only offers 3×3. |
-| `BUZZBINGO_MAX_TARGETS`, `…_MAX_TARGET_LEN`, `…_MAX_NAME_LEN`, `…_MAX_TITLE_LEN` | `200`, `100`, `40`, `100` | Input limits. |
-| `BUZZBINGO_DB_FILE`, `BUZZBINGO_SIZE`, `BUZZBINGO_DEFAULT_TITLE` | `buzzbingo.sqlite`, `3`, `BuzzBingo` | Database file name, default board size, and default session title. |
+| Variable                   | Default            | Meaning                                                                                                |
+|----------------------------|--------------------|--------------------------------------------------------------------------------------------------------|
+| `BUZZBINGO_DATA_DIR`       | `<checkout>/data`  | Directory for `buzzbingo.sqlite`. It must be writable by the web server.                               |
+| `BUZZBINGO_BASE_URL`       | *(unset)*          | Public base URL for session links, e.g. `https://bingo.example.org/buzzbingo`. See below.              |
+| `BUZZBINGO_POLL_MS`        | `2000`             | How often clients poll for news (ms).                                                                  |
+| `BUZZBINGO_DEBOUNCE_S`     | `5`                | Delay before other players see a "called" notification; un-calling within it cancels the notification. |
+| `BUZZBINGO_BOARD_SIZES`    | `3`                | Comma-separated board sizes the admin API accepts. The admin page only offers 3×3.                     |
+| `BUZZBINGO_MAX_TARGETS`    | `200`              | Input limits                                                                                           |
+| `BUZZBINGO_MAX_TARGET_LEN` | `100`              | Input limits                                                                                           |
+| `BUZZBINGO_MAX_NAME_LEN`   | `40`               | Input limits                                                                                           |
+| `BUZZBINGO_MAX_TITLE_LEN`  | `100`              | Input limits                                                                                           |
+| `BUZZBINGO_DB_FILE`        | `buzzbingo.sqlite` | Database file name                                                                                     |
+| `BUZZBINGO_SIZE`           | `3`                | default board size                                                                                     |
+| `BUZZBINGO_DEFAULT_TITLE`  | `BuzzBingo`        | Default session title                                                                                  |
+
 
 The full list, with defaults, is in `lib/BuzzBingo/Config.pm`.
 
