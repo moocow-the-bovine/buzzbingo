@@ -69,6 +69,10 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 - Admin live view of a session (all boards and their state).
 - Stale session cleanup (cron job?) — also listed in spec §11.
 - Alternative BINGO sounds: classic "ta-da" arpeggio, or the old "moo" (maybe as a per-session admin choice next to the buzz).
+- Target-set presets (stored in git, identified by file basename), with a corresponding dropdown on the admin page.
+- Player button to re-generate a new board
+- CALLs show not just as toast notifications but as large banners: only the TARGET occurs in the banner, not the PLAYER who called it.
+- Admin page active session list: show timestamps in 24-hour ISO format with numeric timezone offset (YYYY-MM-DD HH:MM:SS+ZZZZ)
 
 ## Open questions
 
