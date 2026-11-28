@@ -249,9 +249,9 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 9. Target deployment (later, with owner; D-17, D-21)
 
-- [ ] On the Debian 11 VM (or a Debian 11 test VM): `apt install libdbi-perl libdbd-sqlite3-perl libplack-perl`, `a2enmod cgid`, clone, `data/` ownership, htpasswd, enable the conf, reload.
-- [ ] Run `prove -l t` there (Perl 5.32), to confirm D-17. In particular `t/30-db.t`: explicit `BEGIN IMMEDIATE` / AutoCommit handling with DBD::SQLite 1.66 (D-31).
-- [ ] Walk through all spec §12 manual items on the real host over HTTPS.
-- [ ] Exercise the README "Switching it off and on" steps on the real host: off → 404 under the prefix, on → sessions still there (D-43).
-- [ ] Optional: a quick check on Ubuntu 22.04/24.04 (nice-to-have).
-- [ ] Fix and commit any findings.
+- [x] On the Debian 11 VM (or a Debian 11 test VM): `apt install libdbi-perl libdbd-sqlite3-perl libplack-perl`, `a2enmod cgid`, clone, `data/` ownership, htpasswd, enable the conf, reload.
+- [x] Run `prove -l t` there (Perl 5.32), to confirm D-17. In particular `t/30-db.t`: explicit `BEGIN IMMEDIATE` / AutoCommit handling with DBD::SQLite 1.66 (D-31).
+- [x] Walk through all spec §12 manual items on the real host over HTTPS.
+- [x] Exercise the README "Switching it off and on" steps on the real host: off → 404 under the prefix, on → sessions still there (D-43).
+- [-] Optional: a quick check on Ubuntu 22.04/24.04 (nice-to-have).
+- [x] Fix and commit any findings.

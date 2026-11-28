@@ -72,11 +72,14 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 - Stale session cleanup (cron job?) — also listed in spec §11.
 - Alternative BINGO sounds: classic "ta-da" arpeggio, or the old "moo" (maybe as a per-session admin choice next to the buzz).
 - Same player's *other* tabs: banner + sound on the own BINGO too (currently only the tab that clicked celebrates; other tabs skip own events from `poll`). (via reviewer, plan §8)
-- Target-set presets (stored in git, identified by file basename), with a corresponding dropdown on the admin page.
-- Player button to re-generate a new board
+- Target-set (session) presets, with a corresponding dropdown on the admin page.
+  - Presets can perhaps be stored in git, identified by file basename (or in a JSON or YAML file with all admin-relevant options).
+  - Alternately, presets might be stored in the DB by a "Save" button in the admin UI (next to "Delete" for a created session), stored preset name is "<TIMESTAMP> <TITLE>".
+- Player button to re-generate a new board.
 - CALLs show not just as toast notifications but as large banners: only the TARGET occurs in the banner, not the PLAYER who called it.
 - Admin page active session list: show timestamps in 24-hour ISO format with numeric timezone offset (YYYY-MM-DD HH:MM:SS+ZZZZ)
 - Admin page title: "Queen bee's desk" -> "Queen bee's nest"
+- UI wart: page flicker when marking: every marker is redrawn (presumably with an animation), even pre-existing ones. only the new marker should be animated.
 
 ## Open questions
 

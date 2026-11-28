@@ -36,8 +36,10 @@ htpasswd -c /etc/apache2/buzzbingo.htpasswd admin
 
 cp /opt/buzzbingo/deploy/apache-buzzbingo.conf /etc/apache2/conf-available/buzzbingo.conf
 a2enconf buzzbingo
-apache2ctl configtest && systemctl reload apache2
+apache2ctl configtest && systemctl restart apache2
 ```
+
+Use `restart`, not `reload`, whenever `cgid` has just been enabled. A reload loads the module, but its CGI helper daemon doesn't come up properly, so every `api.cgi` request fails with **HTTP 503** (see *Troubleshooting*).
 
 Then open `https://<your-host>/buzzbingo/admin/`, log in, paste your buzzwords, click **Create session**, and send the link to your fellow worker bees.
 
@@ -65,7 +67,7 @@ Before the meeting, as root:
 ```sh
 a2enmod cgid             # if not already enabled
 a2enconf buzzbingo
-apache2ctl configtest && systemctl reload apache2
+apache2ctl configtest && systemctl restart apache2    # restart, not reload: cgid needs it
 ```
 
 After the meeting:
@@ -73,7 +75,7 @@ After the meeting:
 ```sh
 a2disconf buzzbingo
 a2dismod cgid            # if we don't otherwise need it
-systemctl reload apache2
+systemctl restart apache2
 ```
 
 When it's off, everything under the prefix returns 404 and none of the app's Perl code can be reached. To check:
@@ -158,7 +160,8 @@ t/               tests
 ## Troubleshooting
 
 - **The API answers 500 "The bees are confused":** look in the Apache error log (`/var/log/apache2/error.log`), which has the real message. The most common cause is that the data directory is not writable: `chown www-data:www-data /opt/buzzbingo/data`. SQLite also needs to create `-wal`/`-shm` files next to the database, so the *directory* must be writable, not just the file.
-- **You see the Perl source of `api.cgi`, or get a download:** CGI isn't enabled. Run `a2enmod cgid && systemctl reload apache2`, and check that the `<Directory>` path in the snippet matches `BUZZBINGO_ROOT`.
+- **The admin or player page shows "HTTP 503"**, and the error log has `AH01257: … unable to connect to cgi daemon`: `mod_cgid`'s helper daemon isn't running, typically because `cgid` was enabled followed by only a `reload`. Run `systemctl restart apache2`. This is an Apache-level failure; BuzzBingo itself never answers with 503.
+- **You see the Perl source of `api.cgi`, or get a download:** CGI isn't enabled. Run `a2enmod cgid && systemctl restart apache2`, and check that the `<Directory>` path in the snippet matches `BUZZBINGO_ROOT`.
 - **Error log says `exec of '…/api.cgi' failed (Permission denied)`:** the scripts must be executable (`chmod +x /opt/buzzbingo/www/api.cgi /opt/buzzbingo/www/admin/api.cgi`). Git normally preserves the mode.
 - **500 with "Can't locate Plack/Handler/CGI.pm" (or DBI, DBD/SQLite) in the error log:** install the packages listed under *Requirements*.
 - **The admin page doesn't ask for a password:** the `<Directory …/www/admin>` path doesn't match the path Apache actually serves from. `<Directory>` matches the literal path, so if the checkout is reached through a symlink, set `BUZZBINGO_ROOT` to the real path.
