@@ -83,16 +83,16 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 3. Player API — `BuzzBingo::App`
 
-- [ ] `BuzzBingo::App->to_app` returns a PSGI coderef that uses `Plack::Request`. It dispatches on `action` (query param for GET, JSON body field or query param for POST). Unknown action → 400; wrong method → 405. It wraps every handler in `eval`: user-facing errors become 400/404, and anything else becomes 500 with a generic message, with details sent to `STDERR` (the Apache error log). Request bodies over 64 KiB (`Content-Length` or actual read) are rejected with 413 before JSON parsing; malformed JSON → 400.
-- [ ] Session lookup helper: unknown `s` → 404 `{"error": "No such session. Ask your admin for a fresh link."}` (R-SESS-2).
-- [ ] Player lookup helper: by `(session_id, name_key)`. Unknown → 404 (e.g. a session deleted and recreated, or a stale `localStorage`); the client then falls back to the name prompt.
-- [ ] `session` (GET): `{title, size, sound, poll_ms}`. Including `poll_ms` lets the client use the configured interval.
-- [ ] `login` (POST) (R-LOGIN-2..4):
+- [x] `BuzzBingo::App->to_app` returns a PSGI coderef that uses `Plack::Request`. It dispatches on `action` (query param for GET, JSON body field or query param for POST). Unknown action → 400; wrong method → 405. It wraps every handler in `eval`: user-facing errors become 400/404, and anything else becomes 500 with a generic message, with details sent to `STDERR` (the Apache error log). Request bodies over 64 KiB (`Content-Length` or actual read) are rejected with 413 before JSON parsing; malformed JSON → 400.
+- [x] Session lookup helper: unknown `s` → 404 `{"error": "No such session. Ask your admin for a fresh link."}` (R-SESS-2).
+- [x] Player lookup helper: by `(session_id, name_key)`. Unknown → 404 (e.g. a session deleted and recreated, or a stale `localStorage`); the client then falls back to the name prompt.
+- [x] `session` (GET): `{title, size, sound, poll_ms}`. Including `poll_ms` lets the client use the configured interval.
+- [x] `login` (POST) (R-LOGIN-2..4):
   - normalize the name;
   - in one transaction: `INSERT OR IGNORE` a player with a freshly generated board, then `SELECT` it;
   - if the insert happened, add a JOIN event (`visible_at = now`).
   - Returns `{name, board: {size, cells: [{text, free, called}]}, now}`.
-- [ ] `cell` (POST) (R-PLAY-4, R-BINGO-*, R-NOTIF-4, R-DB-2):
+- [x] `cell` (POST) (R-PLAY-4, R-BINGO-*, R-NOTIF-4, R-DB-2):
   - validate the index range; FREE cell → 400;
   - inside a transaction (`BEGIN IMMEDIATE` to serialize writers):
     - read `called`;
@@ -102,7 +102,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
     - on un-call: `UPDATE events SET cancelled=1 WHERE session_id=? AND name=? AND type='call' AND cell=? AND cancelled=0 AND visible_at > now`;
     - compare `complete_lines` before and after; if it went up, insert a BINGO event (`visible_at = now`).
   - Returns `{cells, bingo_lines}`.
-- [ ] `poll` (GET) (R-NOTIF-1, R-NOTIF-4, R-NOTIF-7):
+- [x] `poll` (GET) (R-NOTIF-1, R-NOTIF-4, R-NOTIF-7):
   - `since` is required and numeric;
   - `now = now()`;
   - select events with `session_id=? AND visible_at > since AND visible_at <= now AND cancelled=0` ordered by `visible_at, id`;
@@ -111,7 +111,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - `now`.
   - Event JSON: `{id, type, user, text, t: visible_at}`.
   - Own events are returned too; the client filters them (R-NOTIF-2), because R-NOTIF-6 needs the player's own BINGO for sound.
-- [ ] `t/40-app.t` (`Plack::Test`, temp DB, fake clock via `local *BuzzBingo::Util::now = sub { $t }` — no `sleep`s; D-24):
+- [x] `t/40-app.t` (`Plack::Test`, temp DB, fake clock via `local *BuzzBingo::Util::now = sub { $t }` — no `sleep`s; D-24):
   - `session` OK and 404;
   - `login` creates a player, emits JOIN and returns a valid board; a second login with different case returns the same board and no new JOIN;
   - invalid names → 400;
@@ -120,7 +120,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - CALL debounce: an event is not visible before `visible_at` and visible after; un-call inside the window → never visible; un-call after the window → stays visible;
   - `poll` cursor: events aren't returned twice across consecutive polls; `players[].bingo` reflects the current state;
   - unknown player → 404.
-- [ ] Commit: "Add player API".
+- [x] Commit: "Add player API".
 
 ## 4. Admin API — `BuzzBingo::Admin`
 
@@ -188,10 +188,10 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - `since` starts at `now` from login;
   - poll every `poll_ms` using `setTimeout` chaining (no `setInterval` pile-up), with back-off on errors;
   - update the players list and own board (multi-tab sync), skipping cells that still have an in-flight request;
-  - a 404 while polling → "No such session" screen.
+  - a 404 while polling → "No such session" screen. A 400 while polling (e.g. invalid stored name) → clear the stored name and return to the name prompt.
 - [ ] Toasts (R-NOTIF-2..5):
   - JOIN `"X joined"`, CALL `"X called: T"`, BINGO `"X: BINGO!"` (blinking);
-  - filter out the player's own events, except that their own BINGO triggers the local banner and sound;
+  - filter out the player's own events, except that their own BINGO triggers the local banner and sound; this includes their own JOIN, which the first poll after login returns (D-35);
   - auto-dismiss after 6 s / 12 s; click to dismiss.
 - [ ] Celebration banner for the player's own BINGO, driven by the `cell` response's `bingo_lines` increasing. That's immediate and doesn't wait for the poll (R-BINGO-5).
 - [ ] Sound (R-NOTIF-6):
