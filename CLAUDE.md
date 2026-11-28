@@ -4,10 +4,19 @@ Applies to every agent in this repo: the main session ("coordinator") and any su
 
 ## Sources of truth
 
+Each task has these files:
+
 - `spec.md`: *what* to build (requirement IDs `R-…`).
 - `context.md`: *why* (decision log `D-…`, "Maybe later", open questions).
 - `plan.md`: *how/in which order* (checkbox steps, grouped by `## N.` sections).
-- Read all three before doing any work. If they contradict each other, or the code contradicts them, report it rather than guessing.
+
+Where they live:
+
+- **The original task** (the initial build of the app) is in `tasks/initial-build/`: `spec.md`, `plan.md` and `context.md`. Its spec and decision log describe the app as built; treat them as the baseline for every later task.
+- **The current task** belongs to the current git branch (`git branch --show-current`). Its `spec.md` and `plan.md` are in `tasks/<branch>/` if that directory exists, otherwise in the repo root. If neither location has them, **stop and tell the owner**; don't guess a task. A `context.md` next to them is the task's own decision log; if there is none, decisions go into `./context.md`.
+- In this file, `spec.md`, `plan.md` and `context.md` mean the current task's files.
+
+Read the current task's spec, plan and context before doing any work, plus `tasks/initial-build/` when the task builds on the existing app. If they contradict each other, or the code contradicts them, report it rather than guessing.
 
 ## Roles
 
@@ -70,4 +79,4 @@ Applies to every agent in this repo: the main session ("coordinator") and any su
 - `context.md` is append-only: new decisions get the next `D-NN` id and a date, and superseded entries are struck through rather than deleted. Note where an entry came from when it wasn't the owner, e.g. "(via reviewer)".
 - Answered `> quote block` questions in any doc get folded into the docs, and the quotes are then removed.
 - Commit messages end with the attribution trailer given by the harness.
-- Don't touch `main`; the owner merges `initial-build` → `main` manually (D-23).
+- Don't touch `main`; the owner merges `<branch>` → `main` manually (D-23).

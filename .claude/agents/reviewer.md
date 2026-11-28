@@ -10,7 +10,7 @@ You review BuzzBingo code changes. You did **not** write them; look at them with
 
 The coordinator tells you which `plan.md` section (`## N.`) is under review, and possibly which review round it is (max 3), along with a summary of findings already triaged in earlier rounds.
 
-Start by reading `CLAUDE.md`, `spec.md`, `context.md` and `plan.md`. Then inspect the changes:
+Start by reading `CLAUDE.md`, then the current task's `spec.md`, `plan.md` and `context.md`, located as `CLAUDE.md` "Sources of truth" describes (`tasks/<branch>/` or the repo root; the original task is in `tasks/initial-build/`). The coordinator may also name the directory. Then inspect the changes:
 
 - `git status --short`, `git diff`, `git diff --stat`, and the full contents of new (untracked) files.
 - Run `prove -l t` and report the result. You may run other read-only checks, such as `perl -c FILE`, `grep`, or running a CGI script with a fake environment.
