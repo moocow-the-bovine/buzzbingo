@@ -12,10 +12,10 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 0. Dev environment
 
-- [ ] Install the missing Debian packages on the dev box (Debian 12). Plack is **not** installed yet; DBD::SQLite 1.72 is. The owner runs this, because the `claude` user has no root:
+- [x] Install the missing Debian packages on the dev box (Debian 12). Plack is **not** installed yet; DBD::SQLite 1.72 is. The owner runs this, because the `claude` user has no root:
   `sudo apt install libplack-perl libdbi-perl libdbd-sqlite3-perl libhttp-message-perl`
   (`HTTP::Request::Common` for tests ships in `libhttp-message-perl`, a Plack dependency.)
-- [ ] Verify the install: `perl -MPlack -MDBD::SQLite -MHTTP::Request::Common -e1`, and check that `plackup` is on the `PATH`.
+- [x] Verify the install: `perl -MPlack -MDBD::SQLite -MHTTP::Request::Common -e1`, and check that `plackup` is on the `PATH`.
 
 ## 1. Repository skeleton
 
