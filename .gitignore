@@ -1,0 +1,16 @@
+# runtime data (SQLite DB etc.); keep the directory itself
+/data/*
+!/data/.gitkeep
+*.sqlite
+*.sqlite-*
+
+# locally installed CPAN modules (cpanm -L local)
+/local/
+
+# editor / OS cruft
+*~
+\#*\#
+.#*
+*.swp
+*.swo
+.DS_Store

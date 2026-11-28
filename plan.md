@@ -19,11 +19,11 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 1. Repository skeleton
 
-- [ ] Create the directories from spec §2.2: `lib/BuzzBingo/`, `bin/`, `t/`, `www/admin/`, `deploy/`, and `data/` (holding only a `.gitkeep`).
-- [ ] Add `.gitignore`: `data/*` (except `.gitkeep`), `local/`, `*.sqlite*`, editor cruft.
-- [ ] Add a `cpanfile` listing `Plack`, `DBI`, `DBD::SQLite`, and `JSON::PP` (core), plus test requirements `Test::More` and `HTTP::Request::Common`.
-- [ ] Add a stub `README.md` (title, one-line description, pointers to spec/context). It gets filled in §7.
-- [ ] Commit: "Add repository skeleton".
+- [x] Create the directories from spec §2.2: `lib/BuzzBingo/`, `bin/`, `t/`, `www/admin/`, `deploy/`, and `data/` (holding only a `.gitkeep`).
+- [x] Add `.gitignore`: `data/*` (except `.gitkeep`), `local/`, `*.sqlite*`, editor cruft.
+- [x] Add a `cpanfile` listing `Plack`, `DBI`, `DBD::SQLite`, and `JSON::PP` (core), plus test requirements `Test::More` and `HTTP::Request::Common`.
+- [x] Add a stub `README.md` (title, one-line description, pointers to spec/context). It gets filled in §7.
+- [x] Commit: "Add repository skeleton".
 
 ## 2. Core modules (no HTTP)
 
@@ -225,6 +225,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - install steps (spec §2.1, with the git-clone flow and how to change the prefix);
   - updating (`git pull`);
   - local dev (`plackup bin/dev.psgi`);
+  - dev/test-only packages (`libhttp-message-perl` for `HTTP::Request::Common`, not needed in production);
   - tests (`prove -l t`);
   - configuration env vars;
   - troubleshooting: `data/` permissions, `a2enmod cgid`, the Apache error log.
