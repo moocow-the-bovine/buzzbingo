@@ -59,12 +59,9 @@ subtest 'default prefix' => sub {
     $res = $t->request(GET '/buzzbingo/nonexistent.html');
     is($res->code, 404, 'missing static file -> 404');
 
-    SKIP: {
-        skip 'www/index.html not written yet (plan §6)', 2 unless -f "$FindBin::RealBin/../www/index.html";
-        $res = $t->request(GET '/buzzbingo/');
-        is($res->code, 200, 'index.html for prefix/');
-        like($res->header('Content-Type'), qr{text/html}, 'as HTML');
-    }
+    $res = $t->request(GET '/buzzbingo/');
+    is($res->code, 200, 'index.html for prefix/');
+    like($res->header('Content-Type'), qr{text/html}, 'as HTML');
 };
 
 subtest 'custom and root prefix' => sub {

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BuzzBingo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐝</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body class="player">
+  <header class="topbar">
+    <h1 id="title">BuzzBingo</h1>
+    <div class="me" id="me" hidden>
+      <span>Buzzing as <strong id="me-name"></strong></span>
+      <a href="#" id="switch">Not you? Switch player</a>
+      <button type="button" class="icon secondary" id="mute" hidden title="Sound on/off" aria-label="Sound on/off">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-loading" class="panel center">
+      <p class="big">🐝</p>
+      <p>Warming up the hive…</p>
+    </section>
+
+    <section id="view-error" class="panel center" hidden>
+      <p class="big">🐝💨</p>
+      <p id="error-text"></p>
+      <p><button type="button" class="secondary" id="retry" hidden>Try again</button></p>
+    </section>
+
+    <section id="view-login" class="panel" hidden>
+      <form id="login-form" autocomplete="off">
+        <label for="name">Who are you?</label>
+        <div class="row">
+          <input id="name" name="name" maxlength="40" autocomplete="nickname" placeholder="Your name" required>
+          <button type="submit" id="play">Play</button>
+        </div>
+        <p class="form-error" id="login-error" role="alert"></p>
+        <p class="hint">Same name = same board. Your board waits for you if you come back later.</p>
+      </form>
+    </section>
+
+    <section id="view-board" class="game" hidden>
+      <div id="board" class="board" aria-label="Your bingo board"></div>
+      <aside class="hive" aria-label="Players">
+        <h2>The hive</h2>
+        <ul id="players"></ul>
+      </aside>
+    </section>
+  </main>
+
+  <div id="toasts" aria-live="polite"></div>
+  <div id="banner" hidden role="alert"><div class="inner">🍯 BINGO! 🍯</div></div>
+</body>
+</html>
