@@ -2,9 +2,9 @@
 
 A silly multi-user, browser-based "bullshit bingo" web app. An admin creates a session from a list of buzzwords, players join via a shared link and get a random 3×3 board, and everybody hears about it when someone shouts BINGO. 🐝
 
-- What it does: [`spec.md`](spec.md)
-- Why it is the way it is: [`context.md`](context.md)
-- How it was built: [`plan.md`](plan.md)
+- What it does: [`tasks/initial-build/spec.md`](tasks/initial-build/spec.md)
+- Why it is the way it is: [`tasks/initial-build/context.md`](tasks/initial-build/context.md)
+- How it was built: [`tasks/initial-build/plan.md`](tasks/initial-build/plan.md)
 
 It's a few Perl CGI scripts plus static HTML/JS/CSS, with SQLite for storage. There's no daemon and no build step.
 
