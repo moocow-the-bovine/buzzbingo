@@ -1,4 +1,4 @@
-# bsbingo — Specification
+# BuzzBingo — Specification
 
 A multi-user, browser-based "bullshit bingo" web app. Primarily a gag: keep it simple and silly.
 
@@ -32,8 +32,8 @@ Rationale and decision history live in [`context.md`](context.md). Requirement I
 ## 2. Tech stack & deployment
 
 - **R-STACK-1** Back-end: **Perl 5.32** (Debian 11 stock) written as **PSGI apps using Plack** (`libplack-perl`), deployed as plain **CGI** under the existing Apache (`mod_cgid`) via `Plack::Handler::CGI`. Storage: **SQLite 3** via DBI + DBD::SQLite (`libdbd-sqlite3-perl`). JSON via core `JSON::PP` (no XS module required). No web framework required.
-- **R-STACK-1a** CGI entry points are 3-liners: `use FindBin; use lib "$FindBin::Bin/../lib";` (adjusted per depth) then `Plack::Handler::CGI->new->run(BSBingo::App->to_app)` (resp. `BSBingo::Admin`). All logic lives in modules under `lib/BSBingo/`, using `Plack::Request`/`Plack::Response`. No `CGI.pm`.
-- **R-STACK-1b** Local development runs without Apache: `plackup bin/dev.psgi` serves `www/` statically and mounts both apps at the same paths as production (admin auth via `Plack::Middleware::Auth::Basic` with a fixed dev password, or none).
+- **R-STACK-1a** CGI entry points are 3-liners: `use FindBin; use lib "$FindBin::Bin/../lib";` (adjusted per depth) then `Plack::Handler::CGI->new->run(BuzzBingo::App->to_app)` (resp. `BuzzBingo::Admin`). All logic lives in modules under `lib/BuzzBingo/`, using `Plack::Request`/`Plack::Response`. No `CGI.pm`.
+- **R-STACK-1b** Local development runs without Apache: `plackup bin/dev.psgi` serves `www/` statically and mounts both apps at the same paths as production (no admin auth in dev; the dev server prints a loud "UNAUTHENTICATED" warning banner at startup).
 - **R-STACK-2** Front-end: a single static HTML page + one vanilla JavaScript file + one CSS file. No build step, no npm, no external CDNs.
 - **R-STACK-3** Live updates by **short polling** (client polls every ~2 s). No WebSockets, no daemons, no systemd units.
 - **R-STACK-4** Perl code: `use strict; use warnings; use utf8;`, must run on Perl 5.32. CPAN modules are allowed where they make the code cleaner; prefer ones packaged in Debian 11 (`apt install lib…-perl`), otherwise list them in a `cpanfile` and install with `cpanm -L local` into the app directory (`use lib` picks up `local/lib/perl5`; `local/` is git-ignored). UTF-8 throughout (`sqlite_unicode => 1`, JSON encoded/decoded as UTF-8). Nice-to-have (not required): also runs on Ubuntu 22.04 / 24.04 — so avoid Debian-specific paths in code.
@@ -44,25 +44,25 @@ Rationale and decision history live in [`context.md`](context.md). Requirement I
 ```sh
 apt install libdbi-perl libdbd-sqlite3-perl libplack-perl   # Debian 11 packages
 a2enmod cgid
-git clone <repo> /opt/bsbingo                 # updates: git -C /opt/bsbingo pull
-install -d -o www-data -g www-data /opt/bsbingo/data
-htpasswd -c /etc/apache2/bsbingo.htpasswd admin
-cp /opt/bsbingo/deploy/apache-bsbingo.conf /etc/apache2/conf-available/bsbingo.conf
-a2enconf bsbingo && systemctl reload apache2
+git clone <repo> /opt/buzzbingo                 # updates: git -C /opt/buzzbingo pull
+install -d -o www-data -g www-data /opt/buzzbingo/data
+htpasswd -c /etc/apache2/buzzbingo.htpasswd admin
+cp /opt/buzzbingo/deploy/apache-buzzbingo.conf /etc/apache2/conf-available/buzzbingo.conf
+a2enconf buzzbingo && systemctl reload apache2
 ```
 
-- **R-DEPLOY-1** The app is served under a URL prefix via an Apache `Alias`; no dedicated vhost and no `mod_rewrite` required. The prefix (default `/bsbingo`) is **configurable at install time** in exactly one place: a `Define BSBINGO_PREFIX /bsbingo` line at the top of the shipped Apache snippet, used by its `Alias`/`<Location>` directives. The app never hard-codes the prefix: front-end URLs are relative, and the server derives absolute session URLs from the request (scheme + host + script path). An optional env var `BSBINGO_BASE_URL` (set via `SetEnv`) overrides the derived base URL, e.g. behind a proxy.
+- **R-DEPLOY-1** The app is served under a URL prefix via an Apache `Alias`; no dedicated vhost and no `mod_rewrite` required. The prefix (default `/buzzbingo`) is **configurable at install time** in exactly one place: a `Define BUZZBINGO_PREFIX /buzzbingo` line at the top of the shipped Apache snippet, used by its `Alias`/`<Location>` directives. The app never hard-codes the prefix: front-end URLs are relative, and the server derives absolute session URLs from the request (scheme + host + script path). An optional env var `BUZZBINGO_BASE_URL` (set via `SetEnv`) overrides the derived base URL, e.g. behind a proxy.
 - **R-DEPLOY-2** The SQLite database lives in `data/` **outside** the web-served directory and must be writable by `www-data`. The schema is created automatically on first request.
 - **R-DEPLOY-1a** The shipped Apache snippet enables CGI for `*.cgi` under the app directory only (`Options +ExecCGI`, `AddHandler cgi-script .cgi`); CGI scripts must be executable.
-- **R-DEPLOY-3** The `admin/` sub-path is protected by `AuthType Basic` using the `.htpasswd` file, configured in the shipped Apache snippet (`deploy/apache-bsbingo.conf`).
+- **R-DEPLOY-3** The `admin/` sub-path is protected by `AuthType Basic` using the `.htpasswd` file, configured in the shipped Apache snippet (`deploy/apache-buzzbingo.conf`).
 - **R-DEPLOY-4** HTTPS is assumed (the target Apache already has it); Basic Auth relies on it. The app itself is scheme-agnostic.
-- **R-DEPLOY-5** Configuration (DB path, poll interval, debounce, limits) lives in a single `lib/BSBingo/Config.pm` with sane defaults, each overridable by an environment variable (`BSBINGO_DATA_DIR`, `BSBINGO_POLL_MS`, `BSBINGO_DEBOUNCE_S`, …) set via `SetEnv` in the Apache snippet or in the shell for `plackup`/tests.
+- **R-DEPLOY-5** Configuration (DB path, poll interval, debounce, limits) lives in a single `lib/BuzzBingo/Config.pm` with sane defaults, each overridable by an environment variable (`BUZZBINGO_DATA_DIR`, `BUZZBINGO_POLL_MS`, `BUZZBINGO_DEBOUNCE_S`, …) set via `SetEnv` in the Apache snippet or in the shell for `plackup`/tests.
 
 ### 2.2 Repository layout
 
 ```
 spec.md, context.md, README.md
-lib/BSBingo/           # shared Perl modules
+lib/BuzzBingo/           # shared Perl modules
   Config.pm           # settings (paths, timings, limits)
   DB.pm               # connection, schema bootstrap
   Board.pm            # board generation, line/BINGO detection
@@ -81,7 +81,7 @@ www/                  # Apache Alias target (<prefix>/)
     admin.js
     api.cgi           # admin JSON API (behind Basic Auth)
 data/                 # SQLite DB (not served; git-ignored)
-deploy/apache-bsbingo.conf
+deploy/apache-buzzbingo.conf
 ```
 
 ---
@@ -92,11 +92,11 @@ deploy/apache-bsbingo.conf
 - **R-ADM-2** The creation form has:
   - **Board size**: a select with the single option `3×3` (default). The data model and code take `size` as a parameter so other sizes can be added later.
   - **TARGETS**: a textarea, **one TARGET per line**.
-  - **Title** (optional): free text shown to players in the page header (default: "Bullshit Bingo").
+  - **Title** (optional): free text shown to players in the page header (default: "BuzzBingo").
   - **Sound on BINGO**: checkbox (default: off). See R-NOTIF-6.
   - A **"Create session"** button.
 - **R-ADM-3** TARGET normalization on create: trim each line, collapse internal whitespace, drop empty lines, drop duplicates (case-insensitive; first spelling wins). Each TARGET ≤ 100 chars; at most 200 TARGETS. Zero TARGETS is allowed (all-FREE board — it's a gag).
-- **R-ADM-4** On success the page displays the **session URL** (absolute, e.g. `https://host/bsbingo/?s=k7q2m9x4hz3w`) in a read-only text field with a **"Copy"** button (Clipboard API), plus an "Open" link.
+- **R-ADM-4** On success the page displays the **session URL** (absolute, e.g. `https://host/buzzbingo/?s=k7q2m9x4hz3w`) in a read-only text field with a **"Copy"** button (Clipboard API), plus an "Open" link.
 - **R-ADM-5** The admin page lists existing sessions (title, created date, #players, link) newest first, each with a **"Delete"** button (with confirm dialog). Deleting removes the session, its players and events.
 - **R-ADM-6** Sessions are immutable after creation (no editing TARGETS). To change anything, create a new session.
 
@@ -109,12 +109,12 @@ deploy/apache-bsbingo.conf
 
 ## 4. Player: login
 
-- **R-LOGIN-1** Opening `/bsbingo/?s=TOKEN` shows the session title and a name prompt ("Who are you?") with a "Play" button.
+- **R-LOGIN-1** Opening `/buzzbingo/?s=TOKEN` shows the session title and a name prompt ("Who are you?") with a "Play" button.
 - **R-LOGIN-2** Names: trimmed, whitespace collapsed, 1–40 chars. Names are **matched case-insensitively** (`name_key = lowercase(normalized name)`); the display name is the spelling used on first login.
 - **R-LOGIN-3** If the name is **new** to the session: a board is generated (R-BOARD-*) and stored; a JOIN event is emitted.
 - **R-LOGIN-4** If the name is **known**: the existing board and its CALLED state are restored. No JOIN event.
 - **R-LOGIN-5** There is no password: anyone who types an existing name gets that board. This is accepted (gag app). 
-- **R-LOGIN-6** The client remembers the name per session in `localStorage` (key `bsbingo:<TOKEN>`) and auto-logs in on reload. A small "Not you? Switch player" link clears it and returns to the name prompt.
+- **R-LOGIN-6** The client remembers the name per session in `localStorage` (key `buzzbingo:<TOKEN>`) and auto-logs in on reload. A small "Not you? Switch player" link clears it and returns to the name prompt.
 
 ---
 
@@ -160,7 +160,7 @@ For board size N (N = 3), cell count C = N².
   - Implementation: CALL events are stored with `visible_at = created + debounce` (other event types: `visible_at = created`). An un-call within the window sets `cancelled = 1` on the still-pending CALL event for that cell. A poll at server time `now` returns events with `since < visible_at <= now AND cancelled = 0`, and the client uses the returned `now` as its next `since`. Because visibility is delayed, the cursor is a **timestamp**, not an event id (see context.md D-09).
   - Un-calling does not generate a notification.
 - **R-NOTIF-5** **JOIN**: other players see `"[USER] joined"`.
-- **R-NOTIF-6** **Sound** (admin option, per session): if enabled, every client plays a short silly sound on any BINGO event (including their own). The sound is synthesized with the Web Audio API (no audio files). Because browsers block audio before a user gesture, the audio context is unlocked on the "Play" click (or first board click after auto-login). A 🔇/🔊 toggle in the header lets each player mute locally.
+- **R-NOTIF-6** **Sound** (admin option, per session): if enabled, every client plays a short silly sound on any BINGO event (including their own). The sound is a synthesized **"moo"** (Web Audio API: low sawtooth with a pitch drop through a low-pass filter; no audio files). Because browsers block audio before a user gesture, the audio context is unlocked on the "Play" click (or first board click after auto-login). A 🔇/🔊 toggle in the header lets each player mute locally.
 - **R-NOTIF-7** On first load (login), the client starts polling from "now" — old events are not replayed as toasts.
 
 ---
@@ -189,7 +189,7 @@ All endpoints return JSON (`Content-Type: application/json`). Errors: HTTP 4xx/5
 | `list` | GET | — | `[{id, title, created, players, url}]` |
 | `delete` | POST | `{id}` | `{ok: true}` |
 
-- **R-API-1** Admin POSTs must carry header `X-Requested-With: bsbingo` (cheap CSRF guard; browsers won't send custom headers cross-origin without CORS preflight).
+- **R-API-1** Admin POSTs must carry header `X-Requested-With: buzzbingo` (cheap CSRF guard; browsers won't send custom headers cross-origin without CORS preflight).
 
 ---
 
@@ -260,7 +260,7 @@ Automated: `prove -l t` passes on Perl 5.32 and 5.36 — unit tests for TARGET/n
 
 Manual (browser, against `plackup` locally and then the real VM):
 
-1. Fresh Debian 11 + Apache: install per §2.1 works; `/bsbingo/admin/` prompts for a password.
+1. Fresh Debian 11 + Apache: install per §2.1 works; `/buzzbingo/admin/` prompts for a password.
 2. Admin creates a 3×3 session with 5 TARGETS → URL shown, copy button works.
 3. Player "Alice" logs in → board has the 5 TARGETS + 4 FREE cells at random positions; FREE cells pre-called.
 4. Reload → same board, same called cells (auto-login). "alice" in another browser → same board.

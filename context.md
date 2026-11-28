@@ -1,4 +1,4 @@
-# bsbingo — Context & Decisions
+# BuzzBingo — Context & Decisions
 
 Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Append new decisions; don't rewrite history (mark superseded ones instead).
 
@@ -38,18 +38,23 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-15 | Scale: max ~10 players per session; CPAN modules allowed if they make the code cleaner (prefer Debian-packaged ones; else `cpanfile` + `cpanm -L local`). (2026-11-26) | Owner input. Confirms polling + CGI is ample. |
 | D-16 | Back-end written as **Plack/PSGI** apps, run as CGI via `Plack::Handler::CGI`. (2026-11-28) | Debian-packaged (`libplack-perl`); gives Apache-free local dev (`plackup`), HTTP-level tests (`Plack::Test`), and a trivial FastCGI upgrade path. |
 | D-17 | Target **Perl 5.32** (Debian 11); dev machine is Debian 12 (5.36). Ubuntu 22.04/24.04 support is a nice-to-have. Real-target testing (VM or Debian 11 VM) deferred until deployment. (2026-11-28) | Owner input. Avoid 5.36-only features (`builtin::`, `use v5.36` bundle). |
-| D-18 | URL prefix default `/bsbingo`, configurable at install time via one `Define` in the Apache snippet; app derives URLs from the request, optional `BSBINGO_BASE_URL` override; other config via `BSBINGO_*` env vars. (2026-11-28) | Owner wants the prefix configurable (Apache config and/or env). Deriving from the request keeps it to a single knob. |
+| D-18 | URL prefix default `/buzzbingo`, configurable at install time via one `Define` in the Apache snippet; app derives URLs from the request, optional `BUZZBINGO_BASE_URL` override; other config via `BUZZBINGO_*` env vars. (2026-11-28) | Owner wants the prefix configurable (Apache config and/or env). Deriving from the request keeps it to a single knob. |
 | D-19 | HTTPS is available on the target Apache and assumed. (2026-11-28) | Owner input; makes Basic Auth acceptable (D-04). |
 | D-20 | Theming: 🐮 for FREE cells; silly tone encouraged. (2026-11-28) | Owner input. |
-| D-21 | Deploy via `git clone` into `/opt/bsbingo`, update with `git pull`; README + shipped Apache snippet. (2026-11-28) | Owner input; simplest thing that works. |
+| D-21 | Deploy via `git clone` into `/opt/buzzbingo`, update with `git pull`; README + shipped Apache snippet. (2026-11-28) | Owner input; simplest thing that works. |
 | D-22 | Tests: `prove` with Test::More + Plack::Test; manual browser checklist (spec §12); no JS test framework. (2026-11-28) | Owner input. |
 | D-23 | Workflow: small commits on branch `initial-build`; owner merges to `main` locally. No remote yet (GitHub later). (2026-11-28) | Owner input. |
+| D-24 | Tests fake the clock by overriding `BuzzBingo::Util::now()` (always called fully qualified); no `sleep` in tests. (2026-11-28) | Owner input; fast, deterministic debounce tests. |
+| D-25 | Dev server (`plackup bin/dev.psgi`) has no admin auth, but prints a loud warning banner at startup. (2026-11-28) | Owner input; simplest dev loop, banner guards against accidental exposure. |
+| D-26 | BINGO sound is a Web-Audio-synthesized "moo". (2026-11-28) | Owner input; fits the cow theme (D-20). |
+| D-27 | Project renamed **BuzzBingo**: Perl namespace `BuzzBingo::` (`lib/BuzzBingo/`), env vars `BUZZBINGO_*`, default URL prefix `/buzzbingo`, Apache files `apache-buzzbingo.conf` / `buzzbingo.htpasswd`, DB `buzzbingo.sqlite`, `localStorage` key `buzzbingo:<TOKEN>`, CSRF header value `buzzbingo`. Default session title "BuzzBingo". Target install dir `/opt/buzzbingo`; upstream repo (when created) will be `buzzbingo`. Only the current dev checkout directory is still named `bsbingo`. (2026-11-28) | Owner input. |
 
 ## Maybe later
 
 - Players see toasts for their *own* CALL events (owner ambivalent; currently: no).
 - Admin live view of a session (all boards and their state).
 - Stale session cleanup (cron job?) — also listed in spec §11.
+- Alternative BINGO sound: classic "ta-da" arpeggio (maybe as a per-session admin choice next to the moo).
 
 ## Open questions
 
