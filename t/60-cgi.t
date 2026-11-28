@@ -80,7 +80,7 @@ SKIP: {
         BUZZBINGO_DATA_DIR => "$ro", QUERY_STRING => 'action=session&s=x');
     chmod 0755, "$ro";
     is($status, 500, 'unwritable data dir -> 500');
-    like($data->{error}, qr/cows are confused/, 'generic message to the client');
+    like($data->{error}, qr/bees are confused/, 'generic message to the client');
     like($stderr, qr/not writable/, 'clear message in the (Apache error) log');
 }
 

@@ -1,6 +1,6 @@
 # BuzzBingo
 
-A silly multi-user, browser-based "bullshit bingo" web app: an admin creates a session from a list of buzzwords, players join via a shared link, get a random 3×3 board, and everybody is notified when someone shouts BINGO. 🐮
+A silly multi-user, browser-based "buzzword bingo" web app: an admin creates a session from a list of buzzwords, players join via a shared link, get a random 3×3 board, and everybody is notified when someone shouts BINGO. 🐝
 
 Status: under construction.
 

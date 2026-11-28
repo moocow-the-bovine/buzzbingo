@@ -1,6 +1,6 @@
 # BuzzBingo — Specification
 
-A multi-user, browser-based "bullshit bingo" web app. Primarily a gag: keep it simple and silly.
+A multi-user, browser-based "buzzword bingo" (a.k.a. "bullshit bingo") web app. Primarily a gag: keep it simple and silly.
 
 Rationale and decision history live in [`context.md`](context.md). Requirement IDs (`R-…`) are referenced from there.
 
@@ -136,8 +136,8 @@ For board size N (N = 3), cell count C = N².
 ### 6.1 Board UI
 
 - **R-PLAY-1** The board is an N×N CSS grid of square-ish cells; TARGET text is centered and wraps; long text shrinks font size to fit. Must be usable on a phone (portrait) and desktop.
-- **R-PLAY-2** FREE cells show a 🐮 (with "FREE" as accessible label/tooltip) and are rendered as already called.
-- **R-PLAY-3** Clicking a non-FREE cell **toggles** its CALLED state. A CALLED cell is overlaid with a semi-transparent red marker (e.g. a big red ✕ / dauber circle at ~50 % opacity); the text stays readable underneath.
+- **R-PLAY-2** FREE cells show a 🐝 (U+1F41D, with "FREE" as accessible label/tooltip) and are rendered as already called.
+- **R-PLAY-3** Clicking a non-FREE cell **toggles** its CALLED state. A CALLED cell is overlaid with a semi-transparent honey-coloured (orange/yellow) marker (e.g. a dauber circle / honey blob at ~50 % opacity); the text stays readable underneath.
 - **R-PLAY-4** Toggle is optimistic in the UI and sent to the server as an idempotent "set cell i to called=true/false" request. On failure the UI reverts and shows a small error toast.
 - **R-PLAY-5** A header shows: session title, the player's name, and a compact list of the session's players (name + 🎉 if they have a BINGO).
 
@@ -160,7 +160,7 @@ For board size N (N = 3), cell count C = N².
   - Implementation: CALL events are stored with `visible_at = created + debounce` (other event types: `visible_at = created`). An un-call within the window sets `cancelled = 1` on the still-pending CALL event for that cell. A poll at server time `now` returns events with `since < visible_at <= now AND cancelled = 0`, and the client uses the returned `now` as its next `since`. Because visibility is delayed, the cursor is a **timestamp**, not an event id (see context.md D-09).
   - Un-calling does not generate a notification.
 - **R-NOTIF-5** **JOIN**: other players see `"[USER] joined"`.
-- **R-NOTIF-6** **Sound** (admin option, per session): if enabled, every client plays a short silly sound on any BINGO event (including their own). The sound is a synthesized **"moo"** (Web Audio API: low sawtooth with a pitch drop through a low-pass filter; no audio files). Because browsers block audio before a user gesture, the audio context is unlocked on the "Play" click (or first board click after auto-login). A 🔇/🔊 toggle in the header lets each player mute locally.
+- **R-NOTIF-6** **Sound** (admin option, per session): if enabled, every client plays a short silly sound on any BINGO event (including their own). The sound is a synthesized **"spiralling buzz"** (Web Audio API: sawtooth with an ascending pitch sweep, a fast buzz modulation, and stereo panning that swirls faster as it rises; no audio files). Because browsers block audio before a user gesture, the audio context is unlocked on the "Play" click (or first board click after auto-login). A 🔇/🔊 toggle in the header lets each player mute locally.
 - **R-NOTIF-7** On first load (login), the client starts polling from "now" — old events are not replayed as toasts.
 
 ---
@@ -238,7 +238,8 @@ CREATE INDEX events_poll ON events(session_id, visible_at);
 - **R-NF-2** Security: all user-supplied text is rendered with `textContent` (never `innerHTML`); all SQL via prepared statements; input length limits enforced server-side (R-ADM-3, R-LOGIN-2).
 - **R-NF-3** No player accounts, cookies, or personal data beyond the entered name. No analytics.
 - **R-NF-4** Sessions never expire automatically; the admin deletes them (R-ADM-5).
-- **R-NF-5** UI language: English. Tone: silly (cow puns welcome).
+- **R-NF-5** UI language: English. Tone: silly (bee puns welcome).
+- **R-NF-6** Visual theme: bees. Black & yellow styling (e.g. honeycomb/stripes), honey-coloured CALLED markers (R-PLAY-3), 🐝 for FREE cells (R-PLAY-2), 🍯 in the BINGO celebration banner (R-BINGO-5). Text must stay readable (sufficient contrast).
 
 ---
 

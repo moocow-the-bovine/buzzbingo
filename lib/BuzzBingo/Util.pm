@@ -72,7 +72,7 @@ sub normalize_targets {
 sub normalize_name {
     my $display = normalize_ws(shift);
     my $max     = BuzzBingo::Config->get('max_name_len');
-    BuzzBingo::Error->throw(400, 'Please enter a name. Even cows have names.')
+    BuzzBingo::Error->throw(400, 'Please enter a name. Even bees have names.')
         if $display eq '';
     BuzzBingo::Error->throw(400, "Name too long (max $max characters)")
         if length($display) > $max;

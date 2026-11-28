@@ -30,7 +30,7 @@ use Encode ();
 print STDERR Encode::encode('UTF-8', <<"BANNER");    # bytes: no "Wide character" warning
 ************************************************************************
 *** BuzzBingo DEV SERVER: admin pages are UNAUTHENTICATED!           ***
-*** Do not expose this beyond localhost.  🐮                          ***
+*** Do not expose this beyond localhost.  🐝                          ***
 ***   player: <server>$prefix/?s=<token>
 ***   admin:  <server>$prefix/admin/
 ************************************************************************
@@ -60,6 +60,6 @@ builder {
     }
     else {
         mount $prefix => $static;
-        mount '/' => sub { [ 302, [ Location => "$prefix/", 'Content-Type' => 'text/plain' ], ["Moo? Try $prefix/\n"] ] };
+        mount '/' => sub { [ 302, [ Location => "$prefix/", 'Content-Type' => 'text/plain' ], ["Bzzz? Try $prefix/\n"] ] };
     }
 };

@@ -135,7 +135,7 @@ sub _cell {
         my $player = _player_row($dbh, $s->{id}, $key);
         my ($cells, $called) = @$player{qw(cells called)};
         BuzzBingo::Error->throw(400, 'No such cell') if $index > $#$cells;
-        BuzzBingo::Error->throw(400, 'FREE cells are always called. Moo.') if $cells->[$index]{free};
+        BuzzBingo::Error->throw(400, 'FREE cells are always called. Bzzz.') if $cells->[$index]{free};
 
         my $before = BuzzBingo::Board::complete_lines($s->{size}, $called);
         if (($called->[$index] ? 1 : 0) != $want) {    # otherwise: idempotent no-op

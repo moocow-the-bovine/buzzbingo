@@ -4,7 +4,7 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 
 ## Background
 
-- Joke/gag project: a multi-user "bullshit bingo" for meetings. Keep it simple & silly.
+- Joke/gag project: a multi-user "buzzword bingo" (a.k.a. "bullshit bingo") for meetings. Keep it simple & silly.
 - Hosting: a Debian 11 ("bullseye") VM with Apache already running; owner has root but wants minimal setup effort. AWS Amplify was mentioned as a possible alternative.
 - Admin creates sessions; session links are shared by mail (copy+paste).
 
@@ -40,13 +40,13 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-17 | Target **Perl 5.32** (Debian 11); dev machine is Debian 12 (5.36). Ubuntu 22.04/24.04 support is a nice-to-have. Real-target testing (VM or Debian 11 VM) deferred until deployment. (2026-11-28) | Owner input. Avoid 5.36-only features (`builtin::`, `use v5.36` bundle). |
 | D-18 | URL prefix default `/buzzbingo`, configurable at install time via one `Define` in the Apache snippet; app derives URLs from the request, optional `BUZZBINGO_BASE_URL` override; other config via `BUZZBINGO_*` env vars. (2026-11-28) | Owner wants the prefix configurable (Apache config and/or env). Deriving from the request keeps it to a single knob. |
 | D-19 | HTTPS is available on the target Apache and assumed. (2026-11-28) | Owner input; makes Basic Auth acceptable (D-04). |
-| D-20 | Theming: 🐮 for FREE cells; silly tone encouraged. (2026-11-28) | Owner input. |
+| ~~D-20~~ | ~~Theming: 🐮 for FREE cells; silly tone encouraged.~~ *Superseded by D-40.* (2026-11-28) | Owner input. |
 | D-21 | Deploy via `git clone` into `/opt/buzzbingo`, update with `git pull`; README + shipped Apache snippet. (2026-11-28) | Owner input; simplest thing that works. |
 | D-22 | Tests: `prove` with Test::More + Plack::Test; manual browser checklist (spec §12); no JS test framework. (2026-11-28) | Owner input. |
 | D-23 | Workflow: small commits on branch `initial-build`; owner merges to `main` locally. No remote yet (GitHub later). (2026-11-28) | Owner input. |
 | D-24 | Tests fake the clock by overriding `BuzzBingo::Util::now()` (always called fully qualified); no `sleep` in tests. (2026-11-28) | Owner input; fast, deterministic debounce tests. |
 | D-25 | Dev server (`plackup bin/dev.psgi`) has no admin auth, but prints a loud warning banner at startup. (2026-11-28) | Owner input; simplest dev loop, banner guards against accidental exposure. |
-| D-26 | BINGO sound is a Web-Audio-synthesized "moo". (2026-11-28) | Owner input; fits the cow theme (D-20). |
+| ~~D-26~~ | ~~BINGO sound is a Web-Audio-synthesized "moo".~~ *Superseded by D-40.* (2026-11-28) | Owner input; fits the cow theme (D-20). |
 | D-27 | Project renamed **BuzzBingo**: Perl namespace `BuzzBingo::` (`lib/BuzzBingo/`), env vars `BUZZBINGO_*`, default URL prefix `/buzzbingo`, Apache files `apache-buzzbingo.conf` / `buzzbingo.htpasswd`, DB `buzzbingo.sqlite`, `localStorage` key `buzzbingo:<TOKEN>`, CSRF header value `buzzbingo`. Default session title "BuzzBingo". Target install dir `/opt/buzzbingo`; upstream repo (when created) will be `buzzbingo`. Only the current dev checkout directory is still named `bsbingo`. (2026-11-28) | Owner input. |
 | D-28 | Workflow: the main session is coordinator *and* implementer; one read-only `reviewer` subagent (`.claude/agents/reviewer.md`) reviews each `plan.md` `## N.` section (max 3 rounds; coordinator triages and decides). Only the coordinator writes `context.md`, commits, and talks to the owner. Check in with the owner after every `## N.` section. Contract lives in `CLAUDE.md`; no separate `contract.md` or coder subagent. (2026-11-28) | Owner input. A fresh-context reviewer adds value; a separate coder would mostly re-derive context. `CLAUDE.md` is loaded automatically by all agents. |
 | D-29 | User-facing errors are `BuzzBingo::Error` objects (HTTP status + message), thrown by normalizers and handlers; any other `die` becomes a generic 500 with details on STDERR. Normalizers reject non-string input (JSON arrays/objects/booleans) with a 400. (2026-11-28, via reviewer) | Keeps 4xx vs. 500 apart without string matching; normalizers are the server-side input gate (R-NF-2). |
@@ -59,13 +59,15 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-36 | Allowed board sizes come from config `board_sizes` (comma-separated, default `3`, env `BUZZBINGO_BOARD_SIZES`); `create` rejects others with 400. Session URLs are `<base>/?s=<id>`, with `<base>` = `BUZZBINGO_BASE_URL` or the request's scheme+host+`SCRIPT_NAME` minus the trailing `/admin/<script>` (else minus the last path segment; only the path is edited, so a root mount works). (2026-11-28) | Keeps the size check generic (D-13) and the prefix a single install-time knob (D-18). |
 | D-37 | Admin API extras vs. spec §8.2: `create` treats `size` as optional (default: config `size`); `list` items also carry `size` and `sound`. (2026-11-28, via reviewer) | Harmless conveniences; recorded so the plan §8 spec sync picks them up. |
 | D-38 | CGI entry points use `$FindBin::RealBin` (not `$FindBin::Bin`) and add `local/lib/perl5` to `@INC` when it exists; `bin/dev.psgi` finds the app root via `__FILE__`, not FindBin. The dev server rejects `..` paths before any filesystem check. (2026-11-28, via reviewer) | RealBin survives symlinked install dirs; `local/` supports cpanm/Carton deps (D-15); under plackup FindBin points at plackup's own directory. |
+| D-39 | Browser checks for the front-end use the **Playwright MCP server** (`@playwright/mcp`, unpinned `@latest` by owner's choice), run as user `claude` via `sudo -n -H -u claude` (Node ≥ 20 from nvm under `~claude`; system Node 18 is too old), headless Chromium with `--isolated --no-sandbox`; `file:` URLs stay blocked (default). The coordinator starts `bin/dev.psgi` on 127.0.0.1 with a temp data dir, walks spec §12 items 2–8 (two players in separate tabs, console errors, phone + desktop screenshots), then stops the server and closes the browser. Checks are preliminary and uncommitted; the owner does the final visual/sound check. MCP output goes to `.playwright-mcp/` (git-ignored). Procedure in `CLAUDE.md`. (2026-11-28) | Owner set it up. Running as `claude` keeps browser and file access inside the sandbox ACLs; MCP over stdio needs no open port. Fits D-22 (no JS test framework in the repo). |
+| D-40 | **Bee theme** (supersedes D-20, D-26): 🐝 (U+1F41D) marks FREE cells, 🍯 (U+1F36F) decorates the own-BINGO banner; black & yellow styling; CALLED markers honey-coloured (orange/yellow) instead of red; BINGO sound is an ascending sawtooth "spiralling buzz" (rising pitch + fast buzz modulation + stereo pan swirling faster as it rises); user-facing messages use bee puns ("Bzzz", "the bees are confused"). (2026-11-28) | Owner input: the project is called BuzzBingo (D-27), so bees beat cows. |
 
 ## Maybe later
 
 - Players see toasts for their *own* CALL events (owner ambivalent; currently: no).
 - Admin live view of a session (all boards and their state).
 - Stale session cleanup (cron job?) — also listed in spec §11.
-- Alternative BINGO sound: classic "ta-da" arpeggio (maybe as a per-session admin choice next to the moo).
+- Alternative BINGO sounds: classic "ta-da" arpeggio, or the old "moo" (maybe as a per-session admin choice next to the buzz).
 
 ## Open questions
 

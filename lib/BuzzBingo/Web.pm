@@ -44,7 +44,7 @@ sub dispatch {
         my $msg = "BuzzBingo: internal error in " . ($env->{SCRIPT_NAME} // '') . ": $err\n";
         utf8::encode($msg) if utf8::is_utf8($msg);    # no "Wide character" warnings in the log
         print STDERR $msg;
-        return BuzzBingo::Util::json_error(500, 'Internal error. The cows are confused.');
+        return BuzzBingo::Util::json_error(500, 'Internal error. The bees are confused.');
     };
 }
 
