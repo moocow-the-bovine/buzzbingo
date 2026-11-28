@@ -1,0 +1,126 @@
+// BuzzBingo admin page (spec §3, §8.2). Vanilla ES2020, no build step.
+// Authentication is Apache's job (Basic Auth on this directory). User text via textContent only.
+'use strict';
+
+(() => {
+  const API = 'api.cgi';
+  const $ = (id) => document.getElementById(id);
+
+  async function api(action, { method = 'GET', body } = {}) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15000);
+    const opts = { method, headers: {}, cache: 'no-store', signal: abort.signal };
+    if (method === 'POST') {
+      opts.headers['X-Requested-With'] = 'buzzbingo';   // CSRF guard (R-API-1)
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body || {});
+    }
+    let res;
+    let data = null;
+    try {
+      res = await fetch(`${API}?action=${encodeURIComponent(action)}`, opts);
+      try { data = await res.json(); } catch (e) { /* not JSON */ }
+    } catch (e) {
+      throw new Error(abort.signal.aborted ? 'The hive is not answering (timeout).'
+                                           : 'Network error: the hive is unreachable.');
+    } finally {
+      clearTimeout(timer);
+    }
+    if (res.ok && data === null) throw new Error('Bzzz, the hive mumbled (bad or truncated response).');
+    if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else node[k] = v;
+    }
+    for (const c of children) node.append(c);
+    return node;
+  }
+
+  // ---- create (R-ADM-2..4) ----------------------------------------------------
+
+  $('create-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    $('create-error').textContent = '';
+    $('create').disabled = true;
+    try {
+      const data = await api('create', {
+        method: 'POST',
+        body: {
+          title: $('title').value,
+          size: Number($('size').value),
+          targets: $('targets').value,
+          sound: $('sound').checked,
+        },
+      });
+      $('url').value = data.url;
+      $('open').href = data.url;
+      $('copy-status').textContent = '';
+      $('result').hidden = false;
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('url').select();
+      refresh();
+    } catch (e) {
+      $('create-error').textContent = e.message;
+    } finally {
+      $('create').disabled = false;
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const url = $('url').value;
+    try {
+      await navigator.clipboard.writeText(url);
+      $('copy-status').textContent = 'Copied! Now go spread the buzz. 🐝';
+    } catch (e) {
+      $('url').focus();
+      $('url').select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { /* ignore */ }
+      $('copy-status').textContent = ok ? 'Copied!' : 'Press Ctrl+C (⌘C) to copy the selected link.';
+    }
+  });
+
+  // ---- list & delete (R-ADM-5) ------------------------------------------------
+
+  async function refresh() {
+    $('list-error').textContent = '';
+    let sessions;
+    try {
+      sessions = await api('list');
+    } catch (e) {
+      $('list-error').textContent = e.message;
+      return;
+    }
+    $('empty').hidden = sessions.length > 0;
+    $('sessions').hidden = sessions.length === 0;
+    $('session-rows').replaceChildren(...sessions.map((s) => {
+      const del = el('button', { type: 'button', class: 'danger', text: 'Delete' });
+      del.addEventListener('click', () => remove(s, del));
+      return el('tr', {},
+        el('td', { text: s.title }),
+        el('td', { class: 'created', text: new Date(s.created * 1000).toLocaleString() }),
+        el('td', { class: 'num', text: String(s.players) }),
+        el('td', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', text: s.id })),
+        el('td', {}, del));
+    }));
+  }
+
+  async function remove(s, button) {
+    if (!confirm(`Delete session "${s.title}" (${s.players} player${s.players === 1 ? '' : 's'})?\nThis cannot be undone.`)) return;
+    button.disabled = true;
+    try {
+      await api('delete', { method: 'POST', body: { id: s.id } });
+    } catch (e) {
+      $('list-error').textContent = e.message;
+    }
+    refresh();
+  }
+
+  refresh();
+})();

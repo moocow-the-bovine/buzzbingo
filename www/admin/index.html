@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BuzzBingo · Queen bee's desk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+  <link rel="stylesheet" href="../style.css">
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin">
+  <header class="topbar">
+    <h1>BuzzBingo · Queen bee's desk</h1>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>New session</h2>
+      <form id="create-form">
+        <div>
+          <label for="title">Title <span class="hint">(optional)</span></label>
+          <input type="text" id="title" maxlength="100" placeholder="BuzzBingo">
+        </div>
+        <div>
+          <label for="size">Board size</label>
+          <select id="size">
+            <option value="3" selected>3×3</option>
+          </select>
+        </div>
+        <div>
+          <label for="targets">Buzzwords <span class="hint">(one per line; duplicates and blank lines are dropped)</span></label>
+          <textarea id="targets" spellcheck="false" placeholder="synergy&#10;leverage&#10;circle back&#10;paradigm shift&#10;…"></textarea>
+        </div>
+        <label class="check"><input type="checkbox" id="sound"> Buzz sound on BINGO</label>
+        <div class="row">
+          <button type="submit" id="create">Create session</button>
+        </div>
+        <p class="form-error" id="create-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="panel result" id="result" hidden>
+      <h2>Your session is ready 🍯</h2>
+      <p class="hint">Copy the link and send it to your fellow worker bees.</p>
+      <div class="row">
+        <input type="text" id="url" readonly aria-label="Session link">
+        <button type="button" id="copy">Copy</button>
+        <a id="open" href="#" target="_blank" rel="noopener">Open</a>
+      </div>
+      <p class="hint" id="copy-status" role="status"></p>
+    </section>
+
+    <section class="panel">
+      <h2>Sessions</h2>
+      <p class="form-error" id="list-error" role="alert"></p>
+      <p class="hint" id="empty" hidden>No sessions yet. The hive is quiet.</p>
+      <table class="sessions" id="sessions" hidden>
+        <thead>
+          <tr><th>Title</th><th class="created">Created</th><th class="num">Players</th><th>Link</th><th></th></tr>
+        </thead>
+        <tbody id="session-rows"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

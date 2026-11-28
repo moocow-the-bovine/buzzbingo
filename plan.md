@@ -163,38 +163,38 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 ## 6. Front-end
 
 ### 6.1 Shared
-- [ ] `www/style.css`, shared by both pages (the admin page links `../style.css`):
+- [x] `www/style.css`, shared by both pages (the admin page links `../style.css`):
   - layout, board grid and toasts;
   - the CALLED overlay (semi-transparent honey-coloured orange/yellow dauber, R-PLAY-3, D-40);
   - the BINGO blink animation, with a `prefers-reduced-motion` fallback (R-NOTIF-3);
   - phone portrait + desktop (R-PLAY-1).
   - Bee theme: black & yellow (honeycomb/stripes), silly but readable (R-NF-6, D-40).
-- [ ] All dynamic text goes through `textContent` / `createElement`, never `innerHTML` (R-NF-2). Use relative URLs only (`api.cgi`, `../style.css`) (R-DEPLOY-1).
+- [x] All dynamic text goes through `textContent` / `createElement`, never `innerHTML` (R-NF-2). Use relative URLs only (`api.cgi`, `../style.css`) (R-DEPLOY-1).
 
 ### 6.2 Player page — `www/index.html` + `www/app.js`
-- [ ] Bootstrap: read `s` from `location.search`; if it's missing or `session` returns 404, show the "No such session" screen (R-SESS-2). Otherwise show the title.
-- [ ] Login view (R-LOGIN-1, R-LOGIN-6):
+- [x] Bootstrap: read `s` from `location.search`; if it's missing or `session` returns 404, show the "No such session" screen (R-SESS-2). Otherwise show the title.
+- [x] Login view (R-LOGIN-1, R-LOGIN-6):
   - name input + "Play" button;
   - if `localStorage['buzzbingo:'+s]` exists, auto-login;
   - on 404/400 from an auto-login, clear the stored name and show the prompt;
   - "Not you? Switch player" link.
-- [ ] Board view (R-PLAY-1..5):
+- [x] Board view (R-PLAY-1..5):
   - render the N×N grid from `cells`;
   - FREE = 🐝 with `aria-label`/`title` "FREE" (R-PLAY-2);
   - click → optimistic toggle → POST `cell`, reverting and showing an error toast on failure;
   - shrink the font for long TARGETS (a CSS `clamp()` and/or a small JS fit loop);
   - header with title, player name, players list with 🎉, and the mute toggle.
-- [ ] Polling loop (R-NOTIF-1, R-NOTIF-7):
+- [x] Polling loop (R-NOTIF-1, R-NOTIF-7):
   - `since` starts at `now` from login;
   - poll every `poll_ms` using `setTimeout` chaining (no `setInterval` pile-up), with back-off on errors;
   - update the players list and own board (multi-tab sync), skipping cells that still have an in-flight request;
   - a 404 while polling → "No such session" screen. A 400 while polling (e.g. invalid stored name) → clear the stored name and return to the name prompt.
-- [ ] Toasts (R-NOTIF-2..5):
+- [x] Toasts (R-NOTIF-2..5):
   - JOIN `"X joined"`, CALL `"X called: T"`, BINGO `"X: BINGO!"` (blinking);
   - filter out the player's own events, except that their own BINGO triggers the local banner and sound; this includes their own JOIN, which the first poll after login returns (D-35);
   - auto-dismiss after 6 s / 12 s; click to dismiss.
-- [ ] Celebration banner for the player's own BINGO (with 🍯, D-40), driven by the `cell` response's `bingo_lines` increasing. That's immediate and doesn't wait for the poll (R-BINGO-5).
-- [ ] Sound (R-NOTIF-6):
+- [x] Celebration banner for the player's own BINGO (with 🍯, D-40), driven by the `cell` response's `bingo_lines` increasing. That's immediate and doesn't wait for the poll (R-BINGO-5).
+- [x] Sound (R-NOTIF-6):
   - only if the session's `sound` is on;
   - Web Audio synthesized "spiralling buzz" (D-40): sawtooth oscillator with an exponential pitch sweep upwards (e.g. ~110 → ~880 Hz over ~1.5 s), a fast LFO (~30 Hz) on gain or frequency for the buzz, a `StereoPannerNode` driven by an LFO whose rate rises with the pitch (the "spiral"), a low-pass filter to tame harshness, and a gain envelope (quick attack, fade-out);
   - `AudioContext` created/resumed on the Play click or the first board click;
@@ -202,13 +202,13 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - plays on any BINGO event, including the player's own.
 
 ### 6.3 Admin page — `www/admin/index.html` + `www/admin/admin.js`
-- [ ] Create form (R-ADM-2): size select (3×3 only), title, TARGETS textarea, sound checkbox, "Create session" button. POST `create` with the `X-Requested-With: buzzbingo` header.
-- [ ] Result box (R-ADM-4): read-only URL field, "Copy" button (Clipboard API, falling back to select + `execCommand` / "press Ctrl+C"), "Open" link.
-- [ ] Session list (R-ADM-5): title, created date, #players and link, newest first, with a "Delete" button behind `confirm()`. Refresh after create/delete.
-- [ ] Show server validation errors inline.
+- [x] Create form (R-ADM-2): size select (3×3 only), title, TARGETS textarea, sound checkbox, "Create session" button. POST `create` with the `X-Requested-With: buzzbingo` header.
+- [x] Result box (R-ADM-4): read-only URL field, "Copy" button (Clipboard API, falling back to select + `execCommand` / "press Ctrl+C"), "Open" link.
+- [x] Session list (R-ADM-5): title, created date, #players and link, newest first, with a "Delete" button behind `confirm()`. Refresh after create/delete.
+- [x] Show server validation errors inline.
 
-- [ ] Browser check via Playwright MCP against `plackup` (D-39, procedure in `CLAUDE.md`): walk through the spec §12 manual items 2–8 with two players in separate tabs; console errors; phone + desktop screenshots. Then the owner does the final visual check (incl. sound).
-- [ ] Commit(s): "Add player front-end", "Add admin front-end". Split further if it gets large.
+- [x] Browser check via Playwright MCP against `plackup` (D-39, procedure in `CLAUDE.md`): walk through the spec §12 manual items 2–8 with two players in separate tabs; console errors; phone + desktop screenshots. Then the owner does the final visual check (incl. sound). *(Claude's browser check done 2026-11-28; owner check pending.)*
+- [x] Commit(s): "Add player front-end", "Add admin front-end". Split further if it gets large.
 
 ## 7. Deployment artifacts & docs
 
