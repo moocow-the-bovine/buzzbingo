@@ -148,17 +148,17 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 5. Entry points & dev server
 
-- [ ] `www/api.cgi` and `www/admin/api.cgi` (R-STACK-1a): `FindBin` + `use lib` pointing at `lib/` and at `local/lib/perl5` (if present), then `Plack::Handler::CGI->new->run(BuzzBingo::App->to_app)` (resp. `Admin`). Mark both executable (`chmod +x`, committed with the mode bit).
-- [ ] `bin/dev.psgi` (R-STACK-1b), using `Plack::Builder`:
+- [x] `www/api.cgi` and `www/admin/api.cgi` (R-STACK-1a): `FindBin` + `use lib` pointing at `lib/` and at `local/lib/perl5` (if present), then `Plack::Handler::CGI->new->run(BuzzBingo::App->to_app)` (resp. `Admin`). Mark both executable (`chmod +x`, committed with the mode bit).
+- [x] `bin/dev.psgi` (R-STACK-1b), using `Plack::Builder`:
   - mount `/buzzbingo/api.cgi` → `BuzzBingo::App`;
   - mount `/buzzbingo/admin/api.cgi` → `BuzzBingo::Admin`;
   - mount `/buzzbingo` → static files from `www/` via `Plack::App::File`, plus a tiny middleware that maps a trailing `/` to `index.html`;
   - `/` redirects to `/buzzbingo/`.
   - The prefix comes from `BUZZBINGO_PREFIX` (default `/buzzbingo`), so dev can match a non-default production prefix.
-- [ ] No admin auth in dev (D-25); `dev.psgi` prints a loud startup banner to STDERR, e.g. `*** DEV SERVER: admin pages are UNAUTHENTICATED — do not expose! ***`.
-- [ ] Smoke test: `plackup bin/dev.psgi`, then `curl` the `session`/`create` endpoints. Also run the CGI scripts directly with `REQUEST_METHOD=GET QUERY_STRING='action=session&s=x' ./www/api.cgi` to check the CGI handler wiring.
-- [ ] `t/60-cgi.t` (optional, cheap): run `www/api.cgi` as a subprocess with a CGI environment and check the status line and JSON. This catches broken `use lib` paths.
-- [ ] Commit: "Add CGI entry points and dev server".
+- [x] No admin auth in dev (D-25); `dev.psgi` prints a loud startup banner to STDERR, e.g. `*** DEV SERVER: admin pages are UNAUTHENTICATED — do not expose! ***`.
+- [x] Smoke test: `plackup bin/dev.psgi`, then `curl` the `session`/`create` endpoints. Also run the CGI scripts directly with `REQUEST_METHOD=GET QUERY_STRING='action=session&s=x' ./www/api.cgi` to check the CGI handler wiring.
+- [x] `t/60-cgi.t` (optional, cheap): run `www/api.cgi` as a subprocess with a CGI environment and check the status line and JSON. This catches broken `use lib` paths.
+- [x] Commit: "Add CGI entry points and dev server".
 
 ## 6. Front-end
 
@@ -238,6 +238,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - R-NF-1 says "can be wrapped in Plack/FastCGI"; it's already Plack, so rephrase to "switched to FastCGI";
   - `session` now also returns `poll_ms`.
   - §2.2 layout: add `Error.pm` and `Web.pm` (D-29, D-34);
+  - R-STACK-1a: `$FindBin::RealBin` + optional `local/lib/perl5` (D-38);
   - §8.1: `login`/`poll` `now` is the cursor (server time − 1 ms, D-35);
   - §8.2: `create` `size` optional; `list` items also carry `size`, `sound` (D-37); `board_sizes` config (D-36).
 - [ ] Record any new decisions made during implementation in `context.md` (D-24 … D-26 already record the plan-review answers).
