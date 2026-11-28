@@ -227,7 +227,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - local dev (`plackup bin/dev.psgi`);
   - dev/test-only packages (`libhttp-message-perl` for `HTTP::Request::Common`, not needed in production);
   - tests (`prove -l t`);
-  - configuration env vars; note that `BUZZBINGO_BASE_URL` must be an absolute URL (scheme + host), or session links won't be absolute (R-ADM-4);
+  - configuration env vars; leave `BUZZBINGO_BASE_URL` unset (session links are then derived from the request and absolute) unless the public URL differs from what Apache sees (e.g. behind a reverse proxy); if set, it must be a full URL with scheme + host, since a path-only value yields relative links that don't work in emails (R-ADM-4);
   - troubleshooting: `data/` permissions, `a2enmod cgid`, the Apache error log.
 - [ ] Commit: "Add Apache config and README".
 
