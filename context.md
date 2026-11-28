@@ -48,6 +48,7 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-25 | Dev server (`plackup bin/dev.psgi`) has no admin auth, but prints a loud warning banner at startup. (2026-11-28) | Owner input; simplest dev loop, banner guards against accidental exposure. |
 | D-26 | BINGO sound is a Web-Audio-synthesized "moo". (2026-11-28) | Owner input; fits the cow theme (D-20). |
 | D-27 | Project renamed **BuzzBingo**: Perl namespace `BuzzBingo::` (`lib/BuzzBingo/`), env vars `BUZZBINGO_*`, default URL prefix `/buzzbingo`, Apache files `apache-buzzbingo.conf` / `buzzbingo.htpasswd`, DB `buzzbingo.sqlite`, `localStorage` key `buzzbingo:<TOKEN>`, CSRF header value `buzzbingo`. Default session title "BuzzBingo". Target install dir `/opt/buzzbingo`; upstream repo (when created) will be `buzzbingo`. Only the current dev checkout directory is still named `bsbingo`. (2026-11-28) | Owner input. |
+| D-28 | Workflow: the main session is coordinator *and* implementer; one read-only `reviewer` subagent (`.claude/agents/reviewer.md`) reviews each `plan.md` `## N.` section (max 3 rounds; coordinator triages and decides). Only the coordinator writes `context.md`, commits, and talks to the owner. Check in with the owner after every `## N.` section. Contract lives in `CLAUDE.md`; no separate `contract.md` or coder subagent. (2026-11-28) | Owner input. A fresh-context reviewer adds value; a separate coder would mostly re-derive context. `CLAUDE.md` is loaded automatically by all agents. |
 
 ## Maybe later
 
