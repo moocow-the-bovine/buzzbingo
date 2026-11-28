@@ -1,7 +1,7 @@
 # BuzzBingo local development server (R-STACK-1b, D-25):
 #
-#   plackup bin/dev.psgi                 # http://localhost:5000/buzzbingo/
-#   BUZZBINGO_PREFIX=/bb plackup bin/dev.psgi
+#   plackup --host 127.0.0.1 bin/dev.psgi                       # http://127.0.0.1:5000/buzzbingo/
+#   BUZZBINGO_PREFIX=/bb plackup --host 127.0.0.1 bin/dev.psgi
 #
 # Serves www/ statically and mounts both APIs at the same paths as production.
 # NO ADMIN AUTHENTICATION: never expose this server beyond localhost.

@@ -207,20 +207,20 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 - [x] Session list (R-ADM-5): title, created date, #players and link, newest first, with a "Delete" button behind `confirm()`. Refresh after create/delete.
 - [x] Show server validation errors inline.
 
-- [x] Browser check via Playwright MCP against `plackup` (D-39, procedure in `CLAUDE.md`): walk through the spec §12 manual items 2–8 with two players in separate tabs; console errors; phone + desktop screenshots. Then the owner does the final visual check (incl. sound). *(Claude's browser check done 2026-11-28; owner check pending.)*
+- [x] Browser check via Playwright MCP against `plackup` (D-39, procedure in `CLAUDE.md`): walk through the spec §12 manual items 2–8 with two players in separate tabs; console errors; phone + desktop screenshots. Then the owner does the final visual check (incl. sound). *(Claude's browser check and owner's visual/sound check done 2026-11-28.)*
 - [x] Commit(s): "Add player front-end", "Add admin front-end". Split further if it gets large.
 
 ## 7. Deployment artifacts & docs
 
-- [ ] `deploy/apache-buzzbingo.conf` (R-DEPLOY-1..5, D-18). At the top: `Define BUZZBINGO_PREFIX /buzzbingo`, `Define BUZZBINGO_ROOT /opt/buzzbingo`. Then:
+- [x] `deploy/apache-buzzbingo.conf` (R-DEPLOY-1..5, D-18). At the top: `Define BUZZBINGO_PREFIX /buzzbingo`, `Define BUZZBINGO_ROOT /opt/buzzbingo`. Then:
   - `Alias ${BUZZBINGO_PREFIX} ${BUZZBINGO_ROOT}/www`;
   - `<Directory ${BUZZBINGO_ROOT}/www>`: `Options +ExecCGI -Indexes`, `AddHandler cgi-script .cgi`, `DirectoryIndex index.html`, `Require all granted`;
   - `<Directory ${BUZZBINGO_ROOT}/www/admin>`: `AuthType Basic`, `AuthName "buzzbingo admin"`, `AuthUserFile /etc/apache2/buzzbingo.htpasswd`, `Require valid-user`;
   - commented-out `SetEnv BUZZBINGO_*` examples, including `BUZZBINGO_BASE_URL`.
   - Make sure `data/`, `lib/` etc. are not reachable: only `www/` is aliased.
   - Also add `RedirectMatch ^${BUZZBINGO_PREFIX}$ ${BUZZBINGO_PREFIX}/` so the no-trailing-slash URL works.
-- [ ] Check the snippet syntax locally if possible (`apache2ctl -t` needs root and an Apache install, so this may have to wait until §9).
-- [ ] `README.md`:
+- [x] Check the snippet syntax locally if possible (`apache2ctl -t` needs root and an Apache install, so this may have to wait until §9). *Done better than planned: a private, unprivileged Apache 2.4.65 (scratchpad config, 127.0.0.1:8099, `mod_cgid`) ran the snippet with only the `Define` values changed: auth, CSRF, CGI APIs, `SetEnv`, the 301 redirect and 403s for `lib/`/`data/`/traversal all checked, plus a prefix change via `Define`. Note: `ScriptSock` must be a short path (Unix socket limit ~108 bytes).*
+- [x] `README.md`:
   - what it is;
   - install steps (spec §2.1, with the git-clone flow and how to change the prefix);
   - updating (`git pull`);
@@ -229,7 +229,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - tests (`prove -l t`);
   - configuration env vars; leave `BUZZBINGO_BASE_URL` unset (session links are then derived from the request and absolute) unless the public URL differs from what Apache sees (e.g. behind a reverse proxy); if set, it must be a full URL with scheme + host, since a path-only value yields relative links that don't work in emails (R-ADM-4);
   - troubleshooting: `data/` permissions, `a2enmod cgid`, the Apache error log.
-- [ ] Commit: "Add Apache config and README".
+- [x] Commit: "Add Apache config and README".
 
 ## 8. Consistency pass
 
@@ -240,6 +240,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - §2.2 layout: add `Error.pm` and `Web.pm` (D-29, D-34);
   - R-STACK-1a: `$FindBin::RealBin` + optional `local/lib/perl5` (D-38);
   - §8.1: `login`/`poll` `now` is the cursor (server time − 1 ms, D-35);
+  - §2.1 install steps: match the README (`chown www-data:www-data …/data` after the clone, `apache2ctl configtest`, conf name `buzzbingo.conf`);
   - §8.2: `create` `size` optional; `list` items also carry `size`, `sound` (D-37); `board_sizes` config (D-36).
 - [ ] Record any new decisions made during implementation in `context.md` (D-24 … D-26 already record the plan-review answers).
 - [ ] Full `prove -l t` run; `perl -c` on both CGI scripts.

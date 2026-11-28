@@ -62,6 +62,7 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 | D-39 | Browser checks for the front-end use the **Playwright MCP server** (`@playwright/mcp`, unpinned `@latest` by owner's choice), run as user `claude` via `sudo -n -H -u claude` (Node ≥ 20 from nvm under `~claude`; system Node 18 is too old), headless Chromium with `--isolated --no-sandbox`; `file:` URLs stay blocked (default). The coordinator starts `bin/dev.psgi` on 127.0.0.1 with a temp data dir, walks spec §12 items 2–8 (two players in separate tabs, console errors, phone + desktop screenshots), then stops the server and closes the browser. Checks are preliminary and uncommitted; the owner does the final visual/sound check. MCP output goes to `.playwright-mcp/` (git-ignored). Procedure in `CLAUDE.md`. (2026-11-28) | Owner set it up. Running as `claude` keeps browser and file access inside the sandbox ACLs; MCP over stdio needs no open port. Fits D-22 (no JS test framework in the repo). |
 | D-40 | **Bee theme** (supersedes D-20, D-26): 🐝 (U+1F41D) marks FREE cells, 🍯 (U+1F36F) decorates the own-BINGO banner; black & yellow styling; CALLED markers honey-coloured (orange/yellow) instead of red; BINGO sound is an ascending sawtooth "spiralling buzz" (rising pitch + fast buzz modulation + stereo pan swirling faster as it rises); user-facing messages use bee puns ("Bzzz", "the bees are confused"). (2026-11-28) | Owner input: the project is called BuzzBingo (D-27), so bees beat cows. |
 | D-41 | Player-page robustness: each cell request is tied to a login generation (`loginGen`) and the name at click time; a poll's board is only applied if no local board change happened since that poll started (`boardSeq`); all `fetch`es time out after 15 s; a 2xx with an unparsable body counts as a network error. Only a 404 from `cell` ends the game, a 400 from `cell` reverts the click with a toast; 400/404 from `poll` or auto-login clears the stored name. The board re-render keeps keyboard focus. (2026-11-28, via reviewer) | Prevents cross-player writes after "Switch player", stale-poll reverts and false BINGO banners, and silently stopped polling on stalled connections. |
+| D-42 | Admin Basic Auth over plain HTTP: because `a2enconf` makes the snippet global (port 80 too), the README and the snippet header ask for an HTTP→HTTPS redirect or including the snippet only in the `:443` vhost, rather than adding `mod_ssl`-dependent directives. The dev server is documented with `--host 127.0.0.1`. (2026-11-28, via reviewer) | Keeps the snippet `mod_ssl`-free; R-DEPLOY-4 / D-19 assume HTTPS, this makes the assumption explicit. |
 
 ## Maybe later
 
@@ -73,6 +74,7 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 - Player button to re-generate a new board
 - CALLs show not just as toast notifications but as large banners: only the TARGET occurs in the banner, not the PLAYER who called it.
 - Admin page active session list: show timestamps in 24-hour ISO format with numeric timezone offset (YYYY-MM-DD HH:MM:SS+ZZZZ)
+- Admin page title: "Queen bee's desk" -> "Queen bee's nest"
 
 ## Open questions
 
