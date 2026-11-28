@@ -56,6 +56,39 @@ Define BUZZBINGO_HTPASSWD /etc/apache2/buzzbingo.htpasswd
 
 Edit them, keeping comments on lines of their own (Apache has no trailing comments). Then run `apache2ctl configtest && systemctl reload apache2`. The app itself never hard-codes the prefix: page URLs are relative, and session links are built from the incoming request.
 
+### Switching it off and on
+
+BuzzBingo is meant to be **off** between meetings: no CGI code should be answering internet requests while nobody is playing. Disabling it only takes it off the web. The checkout, the database and all sessions stay as they are, so switching it back on later resumes where you left off (old links work again).
+
+Before the meeting, as root:
+
+```sh
+a2enmod cgid          # if not already enabled
+a2enconf buzzbingo
+apache2ctl configtest && systemctl reload apache2
+```
+
+After the meeting:
+
+```sh
+a2disconf buzzbingo
+systemctl reload apache2
+a2dismod cgid         # if we don't otherwise need it
+```
+
+When it's off, everything under the prefix returns 404 and none of the app's Perl code can be reached. To check:
+
+```sh
+ls /etc/apache2/conf-enabled/buzzbingo.conf          # "No such file" = off
+curl -s -o /dev/null -w '%{http_code}\n' https://<your-host>/buzzbingo/   # 404 = off, 200 = on
+```
+
+Notes:
+
+- **Other CGI:** `a2enmod cgid` also activates Debian's stock `/cgi-bin/` (`/usr/lib/cgi-bin`, via `conf-enabled/serve-cgi-bin.conf`). If nothing else on the server uses CGI, also run `a2dismod cgid` after the meeting, and `a2enmod cgid` before the next one.
+- **Snippet included in a vhost** (instead of `a2enconf`, see *Requirements*): comment the `Include …/buzzbingo.conf` line out (or back in) and reload.
+- **Housekeeping:** sessions never expire. Delete the ones you no longer need on the admin page before switching off.
+
 ## Updating
 
 ```sh
