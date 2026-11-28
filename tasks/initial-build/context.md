@@ -80,6 +80,7 @@ Companion to [`spec.md`](spec.md). Records *why* things are the way they are. Ap
 - Admin page active session list: show timestamps in 24-hour ISO format with numeric timezone offset (YYYY-MM-DD HH:MM:SS+ZZZZ)
 - Admin page title: "Queen bee's desk" -> "Queen bee's nest"
 - UI wart: page flicker when marking: every marker is redrawn (presumably with an animation), even pre-existing ones. only the new marker should be animated.
+- app versioning (displayed in UI too)
 
 ## Open questions
 
