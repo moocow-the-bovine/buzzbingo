@@ -110,7 +110,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - the requesting player's own `cells`;
   - `now`.
   - Event JSON: `{id, type, user, text, t: visible_at}`.
-  - Own events are returned too; the client filters them (R-NOTIF-2), because R-NOTIF-6 needs the player's own BINGO for sound.
+  - Own events are returned too; the client filters them (R-NOTIF-2). *(Implemented differently: the own BINGO is celebrated from the `cell` response, see D-41/R-NOTIF-6.)*
 - [x] `t/40-app.t` (`Plack::Test`, temp DB, fake clock via `local *BuzzBingo::Util::now = sub { $t }` — no `sleep`s; D-24):
   - `session` OK and 404;
   - `login` creates a player, emits JOIN and returns a valid board; a second login with different case returns the same board and no new JOIN;
@@ -233,7 +233,7 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
 
 ## 8. Consistency pass
 
-- [ ] Sync `spec.md` with what was built:
+- [x] Sync `spec.md` with what was built:
   - R-LOGIN-1 and §12 item 1 still hard-code `/buzzbingo/`; change them to `<prefix>/`;
   - R-NF-1 says "can be wrapped in Plack/FastCGI"; it's already Plack, so rephrase to "switched to FastCGI";
   - `session` now also returns `poll_ms`.
@@ -242,10 +242,10 @@ Open points are marked **Q:**. Answer them inline with `> quote blocks`. (Plan-r
   - §8.1: `login`/`poll` `now` is the cursor (server time − 1 ms, D-35);
   - §2.1 install steps: match the README (`chown www-data:www-data …/data` after the clone, `apache2ctl configtest`, conf name `buzzbingo.conf`);
   - §8.2: `create` `size` optional; `list` items also carry `size`, `sound` (D-37); `board_sizes` config (D-36).
-- [ ] Record any new decisions made during implementation in `context.md` (D-24 … D-26 already record the plan-review answers).
-- [ ] Full `prove -l t` run; `perl -c` on both CGI scripts.
-- [ ] Commit: "Sync spec/context with implementation".
-- [ ] Hand over to the owner for review/merge of `initial-build` → `main`.
+- [x] Record any new decisions made during implementation in `context.md` (D-24 … D-26 already record the plan-review answers).
+- [x] Full `prove -l t` run; `perl -c` on both CGI scripts.
+- [x] Commit: "Sync spec/context with implementation".
+- [x] Hand over to the owner for review/merge of `initial-build` → `main`.
 
 ## 9. Target deployment (later, with owner; D-17, D-21)
 
