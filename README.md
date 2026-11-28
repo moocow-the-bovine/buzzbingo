@@ -63,7 +63,7 @@ BuzzBingo is meant to be **off** between meetings: no CGI code should be answeri
 Before the meeting, as root:
 
 ```sh
-a2enmod cgid          # if not already enabled
+a2enmod cgid             # if not already enabled
 a2enconf buzzbingo
 apache2ctl configtest && systemctl reload apache2
 ```
@@ -72,8 +72,8 @@ After the meeting:
 
 ```sh
 a2disconf buzzbingo
+a2dismod cgid            # if we don't otherwise need it
 systemctl reload apache2
-a2dismod cgid         # if we don't otherwise need it
 ```
 
 When it's off, everything under the prefix returns 404 and none of the app's Perl code can be reached. To check:
