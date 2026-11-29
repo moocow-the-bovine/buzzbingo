@@ -82,6 +82,20 @@ input[type=text], input:not([type]), textarea, select {
 .topbar .me { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .topbar .me a { color: var(--yellow); font-size: .9rem; }
 .topbar .me strong { color: #fff; }
+/* "New board" (R-NEWB-1): a button that looks like the "Switch player" link */
+.topbar .me button.linklike {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  color: var(--yellow);
+  font-size: .9rem;
+  font-weight: normal;
+  text-decoration: underline;
+}
+.topbar .me button.linklike:hover { background: none; }
+.topbar .me button.linklike:active { transform: none; }
 
 main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
 

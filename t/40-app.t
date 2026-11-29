@@ -419,5 +419,75 @@ subtest 'center FREE on a 5x5 session (R-CFREE-2)' => sub {
     is($data->{size}, 5, 'session size');
 };
 
+##----------------------------------------------------------------------
+subtest 'newboard (R-NEWB-3/4)' => sub {
+    $T += 100;
+    make_session('nb30', [ map { "w$_" } 1 .. 30 ]);
+    my $d = login('nb30', 'Nora');
+    login('nb30', 'Otto');
+    my $since = $T;
+    my ($code, $res) = cell('nb30', 'Nora', 0, 1);    # pending CALL (visible in 5 s)
+    is($code, 200, 'marked a cell');
+    my $old_text = $d->{board}{cells}[0]{text};
+    my $n_events = sub { (BuzzBingo::DB::dbh()->selectrow_array(
+        'SELECT COUNT(*) FROM events WHERE session_id = ?', undef, $_[0]))[0] };
+    my $before = $n_events->('nb30');
+    $T += 1;    # newboard strictly after $since, so a stray event would be polled
+
+    my $boards = 0;
+    my $nb;
+    for (1 .. 5) {    # a new random 9-of-30 board differs from the old one (retry: chance)
+        ($code, $nb) = api_post(newboard => { s => 'nb30', name => 'NORA' });    # name is case-insensitive
+        is($code, 200, 'newboard ok') or diag explain $nb;
+        my @old = map { $_->{text} } @{ $d->{board}{cells} };
+        my @new = map { $_->{text} } @{ $nb->{board}{cells} };
+        $boards++, last if "@old" ne "@new";
+    }
+    ok($boards, 'board changed');
+    is($n_events->('nb30'), $before, 'newboard adds no events (R-NEWB-4)');
+    is($nb->{board}{size}, 3, 'size');
+    is(scalar @{ $nb->{board}{cells} }, 9, '9 cells');
+    ok(!grep({ $_->{called} } @{ $nb->{board}{cells} }), 'all marks reset');
+    is($nb->{bingo_lines}, 0, 'bingo_lines');
+
+    my $again = login('nb30', 'nora');
+    is($again->{name}, 'Nora', 'name kept');
+    is_deeply($again->{board}{cells}, $nb->{board}{cells}, 'new board stored');
+
+    $T += 6;    # the old CALL is not cancelled (D-45)
+    my $p = poll('nb30', 'Otto', $since);
+    is_deeply(events_of($p), [ "call:Nora:$old_text" ], 'pending CALL of the old board still shows; no other events');
+
+    # all-FREE board: a complete line from the start, still no BINGO event (D-07)
+    make_session('nbfree', []);
+    login('nbfree', 'Pia');
+    $since = $T;
+    $T += 1;
+    $before = $n_events->('nbfree');
+    ($code, $nb) = api_post(newboard => { s => 'nbfree', name => 'Pia' });
+    is($n_events->('nbfree'), $before, 'no events stored');
+    is($code, 200, 'newboard on an all-FREE session');
+    is($nb->{bingo_lines}, 8, 'all 8 lines complete');
+    $T += 1;
+    $p = poll('nbfree', 'Pia', $since);
+    is_deeply(events_of($p), [], 'no JOIN/BINGO events');
+
+    # center FREE is respected
+    make_session('nbcf', [ map { "c$_" } 1 .. 30 ], size => 5, center_free => 1);
+    login('nbcf', 'Quinn');
+    (undef, $nb) = api_post(newboard => { s => 'nbcf', name => 'Quinn' });
+    ok($nb->{board}{cells}[12]{free}, 'center FREE on the new board');
+    is(scalar(grep { $_->{free} } @{ $nb->{board}{cells} }), 1, 'only the center');
+
+    ($code, $res) = api_post(newboard => { s => 'nb30', name => 'Nobody' });
+    is($code, 404, 'unknown player');
+    ($code) = api_post(newboard => { s => 'nosuch', name => 'Nora' });
+    is($code, 404, 'unknown session');
+    ($code) = api_post(newboard => { s => 'nb30', name => '   ' });
+    is($code, 400, 'bad name');
+    ($code) = api_get(action => 'newboard', s => 'nb30', name => 'Nora');
+    is($code, 405, 'GET');
+};
+
 BuzzBingo::DB::disconnect();
 done_testing;

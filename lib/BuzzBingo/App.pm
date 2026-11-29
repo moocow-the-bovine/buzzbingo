@@ -29,10 +29,11 @@ use BuzzBingo::Web;
 sub _cursor { return BuzzBingo::Util::ms($_[0] - 0.001) }
 
 my %ROUTES = (
-    session => { method => 'GET',  handler => \&_session },
-    login   => { method => 'POST', handler => \&_login },
-    cell    => { method => 'POST', handler => \&_cell },
-    poll    => { method => 'GET',  handler => \&_poll },
+    session  => { method => 'GET',  handler => \&_session },
+    login    => { method => 'POST', handler => \&_login },
+    cell     => { method => 'POST', handler => \&_cell },
+    newboard => { method => 'POST', handler => \&_newboard },
+    poll     => { method => 'GET',  handler => \&_poll },
 );
 
 sub to_app { return BuzzBingo::Web::dispatch(\%ROUTES) }
@@ -169,6 +170,28 @@ sub _cell {
                    created => $now, visible_at => $now)
             if $after > $before;    # R-BINGO-2
         return { cells => _client_cells($player), bingo_lines => $after };
+    });
+}
+
+# Replace the player's board with a fresh one (R-NEWB-3/4): same name, marks reset.
+# No events at all: no JOIN, and no BINGO even if the new board starts with a complete
+# line (as at login, D-07). Pending CALLs of the old board are left alone (D-45).
+sub _newboard {
+    my $params = shift;
+    my (undef, $key) = BuzzBingo::Util::normalize_name($params->{name});
+    return BuzzBingo::DB::txn(sub {
+        my $dbh    = shift;
+        my $s      = _session_row($dbh, $params->{s});
+        my $player = _player_row($dbh, $s->{id}, $key);
+        $player->{cells}  = _new_cells($s);
+        $player->{called} = BuzzBingo::Board::initial_called($player->{cells});
+        $dbh->do('UPDATE players SET cells = ?, called = ? WHERE session_id = ? AND name_key = ?', undef,
+                 BuzzBingo::DB::to_json($player->{cells}), BuzzBingo::DB::to_json($player->{called}),
+                 $s->{id}, $key);
+        return {
+            board       => { size => 0 + $s->{size}, cells => _client_cells($player) },
+            bingo_lines => BuzzBingo::Board::complete_lines($s->{size}, $player->{called}),
+        };
     });
 }
 

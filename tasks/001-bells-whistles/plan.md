@@ -82,19 +82,19 @@ Sections are ordered so that none depends on a later one:
 
 ## 4. New board (F-1; R-NEWB-*)
 
-- [ ] Player `newboard` (POST `{s, name}`), in one `BEGIN IMMEDIATE` transaction:
+- [x] Player `newboard` (POST `{s, name}`), in one `BEGIN IMMEDIATE` transaction:
   - look up the session and player (404s as in `cell`);
   - `generate` with the session's size, TARGETs and `center_free`;
   - `UPDATE players SET cells, called = initial_called(...)`;
   - no events.
 
   Returns `{board: {size, cells}, bingo_lines}` (R-NEWB-3/4, §8.1).
-- [ ] `app.js` / `index.html`: a "New board" link-styled control next to "Switch player" (R-NEWB-1).
+- [x] `app.js` / `index.html`: a "New board" link-styled control next to "Switch player" (R-NEWB-1).
   - Clicking it: `confirm()` with a bee-ish text (R-NEWB-2), then enqueue the request on `state.queue` behind pending cell requests, guarded by `loginGen`. Disable the control while it is pending.
   - On success: `pending.clear()`, take over the cells, `state.lines` = `bingo_lines` without a celebration, `boardSeq++`, `buildBoard()`. Highlights are cleared too (relevant once §5 exists).
   - On error: a toast. A 404 goes to `handleGone` (R-NEWB-5).
-- [ ] Other tabs: the §2 poll sync already rebuilds on text changes. Verify that `state.lines` is recomputed there without a celebration (R-NEWB-6).
-- [ ] Tests (`t/40-app.t`):
+- [x] Other tabs: the §2 poll sync already rebuilds on text changes. Verify that `state.lines` is recomputed there without a celebration (R-NEWB-6).
+- [x] Tests (`t/40-app.t`):
   - a new board is stored and its marks reset;
   - the name is kept;
   - the response shape;
@@ -103,14 +103,14 @@ Sections are ordered so that none depends on a later one:
   - center FREE is respected;
   - 404 for an unknown player/session, 400 for a bad name;
   - GET → 405.
-- [ ] Browser check:
+- [x] Browser check:
   - confirm → new board, marks gone, no banner/sound;
   - cancel → unchanged;
   - a second tab of the same player switches within a poll or two;
   - the other player sees no event;
   - phone layout of the header with the extra control;
   - no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Review, triage, commit, check in.
 
 ## 5. CALL highlight (F-3; R-HILITE-*)
 

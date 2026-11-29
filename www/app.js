@@ -27,6 +27,7 @@
     queue: Promise.resolve(),
     loginGen: 0,        // bumped on login/logout: stale queued requests are dropped
     boardSeq: 0,        // bumped on every local board change: stale poll boards are dropped
+    newBoardBusy: false, // a "New board" request is queued or in flight (R-NEWB-5)
     pollTimer: null,
     pollDelay: 2000,
     pollGen: 0,         // invalidates stale poll loops after switching players
@@ -295,6 +296,7 @@
   // Optimistic toggle (R-PLAY-4); requests are serialized so they reach the server in order.
   function onCellClick(i) {
     unlockAudio();
+    if (state.newBoardBusy) return;    // the board is about to be replaced
     const cur = state.pending.has(i) ? state.pending.get(i) : state.cells[i].called;
     const want = !cur;
     const gen = state.loginGen;      // the player who clicked, not whoever is logged in later
@@ -329,6 +331,41 @@
           state.inflight--;
           if (state.name) renderBoard();
         }
+      }
+    });
+  }
+
+  // ---- new board (R-NEWB-*) -------------------------------------------------------
+
+  function setNewBoardBusy(busy) {
+    state.newBoardBusy = busy;
+    $('newboard').disabled = busy;
+  }
+
+  // Queued behind pending cell requests, so earlier clicks reach the server first.
+  function requestNewBoard() {
+    const gen = state.loginGen;
+    const name = state.name;
+    setNewBoardBusy(true);
+    state.inflight++;
+    state.queue = state.queue.then(async () => {
+      try {
+        if (gen !== state.loginGen) return;    // inside try: the finally must reset the busy flag
+        const res = await api('newboard', { method: 'POST', body: { s: sid, name } });
+        if (gen !== state.loginGen) return;
+        state.pending.clear();
+        state.cells = res.board.cells;
+        state.lines = res.bingo_lines;    // no celebration for a fresh board (R-NEWB-4)
+        state.boardSeq++;
+        renderBoard();
+        toast('Fresh honeycomb! 🐝');
+      } catch (e) {
+        if (gen !== state.loginGen) return;
+        if (e.status === 404) return handleGone(e);
+        toast(`Bzzzt, no new board: ${e.message}`, 'error');
+      } finally {
+        if (gen === state.loginGen) state.inflight--;
+        setNewBoardBusy(false);
       }
     });
   }
@@ -402,6 +439,7 @@
     state.loginGen++;          // drop queued/in-flight cell requests of the old player
     state.inflight = 0;
     state.pending.clear();
+    setNewBoardBusy(false);
     $('login-error').textContent = message;
     show('view-login');
     $('name').focus();
@@ -475,6 +513,13 @@
     ev.preventDefault();
     $('name').value = '';
     forgetPlayer('');
+  });
+
+  $('newboard').addEventListener('click', () => {
+    unlockAudio();
+    if (state.newBoardBusy || !state.name) return;
+    if (!confirm('Swap your board for a fresh one?\nAll your marks will be lost. Bzzz.')) return;
+    requestNewBoard();
   });
 
   $('mute').addEventListener('click', () => {
