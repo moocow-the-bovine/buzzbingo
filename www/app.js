@@ -82,6 +82,12 @@
     $('me').hidden = view !== 'view-board';
   }
 
+  function showVersion(version) {    // R-VER-5
+    if (!version) return;
+    $('version').textContent = `BuzzBingo v${version}`;
+    $('version').hidden = false;
+  }
+
   function showError(text, retry = false) {
     stopPolling();
     $('error-text').textContent = text;
@@ -405,6 +411,7 @@
       return showError(e.message, e.status !== 404);
     }
     $('title').textContent = state.session.title;
+    showVersion(state.session.version);
     document.title = `${state.session.title} · BuzzBingo`;
     const stored = localStorage.getItem(NAME_KEY);
     if (stored) {

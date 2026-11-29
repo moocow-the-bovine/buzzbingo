@@ -7,6 +7,7 @@ use HTTP::Request::Common qw(GET POST);
 use Plack::Builder;
 use Plack::Test;
 
+use BuzzBingo;
 use BuzzBingo::Admin;
 use BuzzBingo::App;
 use BuzzBingo::DB;
@@ -52,6 +53,20 @@ sub create {
     is($code, 200, 'create') or diag explain $data;
     return $data;
 }
+
+##----------------------------------------------------------------------
+subtest 'info (R-VER-4, R-SIZE-2)' => sub {
+    my ($code, $data, $res) = admin_get('info');
+    is($code, 200, 'ok');
+    is_deeply($data, { version => $BuzzBingo::VERSION, board_sizes => [3], size => 3 }, 'payload');
+    is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header');
+    local $ENV{BUZZBINGO_BOARD_SIZES} = ' 5, 3 ,x';
+    (undef, $data) = admin_get('info');
+    is_deeply($data->{board_sizes}, [ 5, 3 ], 'sizes from config, invalid entries dropped');
+    ($code, undef, $res) = admin_post(info => {});
+    is($code, 405, 'POST on info');
+    is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header on errors');
+};
 
 ##----------------------------------------------------------------------
 subtest 'create' => sub {

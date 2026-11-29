@@ -122,5 +122,19 @@
     refresh();
   }
 
+  // ---- settings & version (R-VER-5) -------------------------------------------
+
+  async function loadInfo() {
+    try {
+      const info = await api('info');
+      if (!info.version) return;
+      $('version').textContent = `BuzzBingo v${info.version}`;
+      $('version').hidden = false;
+    } catch (e) {
+      // not fatal: the form keeps its static defaults
+    }
+  }
+
+  loadInfo();
   refresh();
 })();

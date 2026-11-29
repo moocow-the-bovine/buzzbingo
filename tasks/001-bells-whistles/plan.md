@@ -17,18 +17,18 @@ Sections are ordered so that none depends on a later one:
 
 ## 1. Version and the admin `info` action (T-1; R-VER-*, R-SIZE-2 server side)
 
-- [ ] `lib/BuzzBingo.pm`: `package BuzzBingo;` with `use strict; use warnings; use utf8;` and `our $VERSION = '0.0.1';`, nothing else yet (POD comes in §7) (R-VER-1).
-- [ ] `BuzzBingo::Web::dispatch`: add `X-BuzzBingo-Version` to every response, including 4xx/5xx and the 405/413 paths (R-VER-3).
-- [ ] Player `session`: add `version` (R-VER-4).
-- [ ] Admin `info` (GET): `{version, board_sizes, size}`, with sizes from `_allowed_sizes()` (R-VER-4, §8.2). It doesn't need the CSRF header (GET).
-- [ ] Footer on the player page and admin page: `<footer class="version">` filled from `session` resp. `info`, hidden until the version is known. Style it small and muted, and make sure it doesn't push the board off a phone screen (R-VER-5).
-- [ ] Tests:
+- [x] `lib/BuzzBingo.pm`: `package BuzzBingo;` with `use strict; use warnings; use utf8;` and `our $VERSION = '0.0.1';`, nothing else yet (POD comes in §7) (R-VER-1).
+- [x] `BuzzBingo::Web::dispatch`: add `X-BuzzBingo-Version` to every response, including 4xx/5xx and the 405/413 paths (R-VER-3).
+- [x] Player `session`: add `version` (R-VER-4).
+- [x] Admin `info` (GET): `{version, board_sizes, size}`, with sizes from `_allowed_sizes()` (R-VER-4, §8.2). It doesn't need the CSRF header (GET).
+- [x] Footer on the player page and admin page: `<footer class="version">` filled from `session` resp. `info`, hidden until the version is known. Style it small and muted, and make sure it doesn't push the board off a phone screen (R-VER-5).
+- [x] Tests:
   - `t/10-util.t` or a new `t/01-version.t`: the `$VERSION` format;
   - `t/40-app.t`: the header on a success and an error response, `version` in `session`;
   - `t/50-admin.t`: `info` fields and the header;
   - `t/00-compile.t`: `use_ok` for `BuzzBingo`.
-- [ ] Browser check: the footer on both pages (phone + desktop screenshot), no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Browser check: the footer on both pages (phone + desktop screenshot), no console errors.
+- [x] Review, triage, commit, check in.
 
 ## 2. Admin timestamps and flicker-free board rendering (T-4, W-1; R-ADMTS-*, R-RENDER-*)
 

@@ -4,6 +4,7 @@ use utf8;
 use Test::More;
 
 for my $module (qw(
+    BuzzBingo
     BuzzBingo::Config
     BuzzBingo::Error
     BuzzBingo::Util

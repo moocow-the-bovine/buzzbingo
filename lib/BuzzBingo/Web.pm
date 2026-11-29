@@ -10,15 +10,27 @@ use JSON::PP ();
 use Plack::Request;
 use Scalar::Util ();
 
+use BuzzBingo;
 use BuzzBingo::Error;
 use BuzzBingo::Util;
 
-use constant MAX_BODY => 64 * 1024;
+use constant MAX_BODY       => 64 * 1024;
+use constant VERSION_HEADER => 'X-BuzzBingo-Version';
 
 # dispatch(\%routes, %opts) -> PSGI app
 #   %routes: action => { method => 'GET'|'POST', handler => sub (\%params, $req) { ... return \%data } }
 #   %opts:   before => sub ($req, $route) { ... }   # e.g. CSRF check; may throw BuzzBingo::Error
 sub dispatch {
+    my ($routes, %opts) = @_;
+    my $app = _dispatch($routes, %opts);
+    return sub {    # every response, errors included, carries the app version (R-VER-3)
+        my $res = $app->(@_);
+        push @{ $res->[1] }, VERSION_HEADER, $BuzzBingo::VERSION;
+        return $res;
+    };
+}
+
+sub _dispatch {
     my ($routes, %opts) = @_;
     return sub {
         my $env = shift;

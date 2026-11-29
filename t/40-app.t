@@ -8,6 +8,7 @@ use Plack::Test;
 use URI;
 use URI::Escape ();
 
+use BuzzBingo;
 use BuzzBingo::App;
 use BuzzBingo::DB;
 use BuzzBingo::Util;
@@ -100,6 +101,11 @@ subtest 'dispatch and errors' => sub {
     my $res = $test->request(GET "/api.cgi?action=session&s=%FF%FE");
     is($res->code, 400, 'invalid UTF-8 in query');
     is($res->header('Content-Type'), 'application/json; charset=utf-8', 'JSON content type on errors');
+    is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header on errors (R-VER-3)');
+    $res = $test->request(POST '/api.cgi?action=login', 'Content-Type' => 'application/json',
+                          Content => 'x' x (70 * 1024));
+    is($res->code, 413, 'oversized body (raw)');
+    is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header on 413');
 
     {   # internal errors -> generic 500, details to STDERR only
         no warnings 'redefine';
@@ -108,9 +114,10 @@ subtest 'dispatch and errors' => sub {
         my $log = '';
         close STDERR; open(STDERR, '>', \$log) or die;
         login('full9', 'Crash');    # (login does not call complete_lines)
-        my ($c, $d) = cell('full9', 'Crash', 0, 1);
+        my ($c, $d, $r) = cell('full9', 'Crash', 0, 1);
         close STDERR; open(STDERR, '>&', $olderr) or die;
         is($c, 500, 'internal error -> 500');
+        is($r->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header on 500 (R-VER-3)');
         unlike($d->{error}, qr/secret/, 'no details leak to the client');
         like($log, qr/secret detail/, 'details logged to STDERR');
     }
@@ -118,9 +125,11 @@ subtest 'dispatch and errors' => sub {
 
 ##----------------------------------------------------------------------
 subtest 'session' => sub {
-    my ($code, $data) = api_get(action => 'session', s => 'five5');
+    my ($code, $data, $res) = api_get(action => 'session', s => 'five5');
     is($code, 200, 'ok');
-    is_deeply($data, { title => 'Fünf 🐮', size => 3, sound => JSON::PP::true, poll_ms => 2000 }, 'payload');
+    is_deeply($data, { title => 'Fünf 🐮', size => 3, sound => JSON::PP::true, poll_ms => 2000,
+                       version => $BuzzBingo::VERSION }, 'payload (R-VER-4)');
+    is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header (R-VER-3)');
     ($code, $data) = api_get(action => 'session', s => 'nosuch');
     is($code, 404, 'unknown session');
     like($data->{error}, qr/No such session/, 'R-SESS-2 message');

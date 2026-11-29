@@ -7,6 +7,7 @@ use utf8;
 
 use JSON::PP ();
 
+use BuzzBingo;
 use BuzzBingo::Config;
 use BuzzBingo::DB;
 use BuzzBingo::Error;
@@ -17,6 +18,7 @@ use constant CSRF_HEADER => 'X-Requested-With';
 use constant CSRF_VALUE  => 'buzzbingo';
 
 my %ROUTES = (
+    info   => { method => 'GET',  handler => \&_info },
     create => { method => 'POST', handler => \&_create },
     list   => { method => 'GET',  handler => \&_list },
     delete => { method => 'POST', handler => \&_delete },
@@ -67,6 +69,15 @@ sub _allowed_sizes {
     my @sizes = grep { /\A[1-9][0-9]*\z/ } map { s/\s+//gr } split /,/, BuzzBingo::Config->get('board_sizes');
     die "BuzzBingo: config board_sizes has no valid size\n" unless @sizes;    # config error -> 500 + log
     return map { 0 + $_ } @sizes;
+}
+
+# Version and form settings for the admin page (R-VER-4, R-SIZE-2).
+sub _info {
+    return {
+        version     => $BuzzBingo::VERSION,
+        board_sizes => [ _allowed_sizes() ],
+        size        => 0 + BuzzBingo::Config->get('size'),
+    };
 }
 
 sub _create {

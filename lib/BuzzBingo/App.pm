@@ -6,6 +6,7 @@ use utf8;
 
 use JSON::PP ();
 
+use BuzzBingo;
 use BuzzBingo::Board;
 use BuzzBingo::Config;
 use BuzzBingo::DB;
@@ -93,6 +94,7 @@ sub _session {
         size    => 0 + $s->{size},
         sound   => $s->{sound} ? JSON::PP::true : JSON::PP::false,
         poll_ms => 0 + BuzzBingo::Config->get('poll_ms'),
+        version => $BuzzBingo::VERSION,
     };
 }
 
