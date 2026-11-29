@@ -342,6 +342,18 @@ table.sessions td:first-child { white-space: normal; overflow-wrap: break-word; 
 table.sessions th { border-bottom-color: var(--ink); }
 table.sessions .num { text-align: right; }
 table.sessions .size { font-variant-numeric: tabular-nums; }
+table.sessions td.actions button + button { margin-left: .3rem; }
+/* preset export row (R-PRESET-6) */
+table.sessions tr.export td { white-space: normal; background: #fff3c4; }
+table.sessions tr.export textarea {
+  width: 100%;
+  min-height: 14rem;
+  font-family: ui-monospace, monospace;
+  font-size: .85rem;
+  margin-bottom: .5rem;
+}
+table.sessions tr.export .hint { margin: .5rem 0 0; }
+.admin #preset-row select { min-width: 14rem; max-width: 100%; }
 table.sessions a { font-family: ui-monospace, monospace; font-size: .9em; }
 
 @media (max-width: 600px) {

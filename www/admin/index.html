@@ -17,6 +17,12 @@
     <section class="panel">
       <h2>New session</h2>
       <form id="create-form">
+        <div id="preset-row">
+          <label for="preset">Preset <span class="hint">(fills in the form below)</span></label>
+          <select id="preset" hidden><option value="">— pick a preset —</option></select>
+          <p class="hint" id="preset-none" hidden>No presets yet: drop JSON files into <code>presets/</code>, or use a session's "Preset" button below.</p>
+          <p class="form-error" id="preset-error" role="alert"></p>
+        </div>
         <div>
           <label for="title">Title <span class="hint">(optional)</span></label>
           <input type="text" id="title" maxlength="100" placeholder="BuzzBingo">

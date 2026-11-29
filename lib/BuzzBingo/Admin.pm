@@ -1,5 +1,5 @@
 package BuzzBingo::Admin;
-# Admin JSON API (spec §8.2): create, list, delete.
+# Admin JSON API (spec §8.2 + task 001 §8.2): info, create, list, delete, presets, preset.
 # Authentication is Apache's job (Basic Auth on admin/, R-ADM-1, D-04): no auth code here.
 use strict;
 use warnings;
@@ -11,6 +11,8 @@ use BuzzBingo;
 use BuzzBingo::Config;
 use BuzzBingo::DB;
 use BuzzBingo::Error;
+use BuzzBingo::Options;
+use BuzzBingo::Preset;
 use BuzzBingo::Util;
 use BuzzBingo::Web;
 
@@ -18,10 +20,12 @@ use constant CSRF_HEADER => 'X-Requested-With';
 use constant CSRF_VALUE  => 'buzzbingo';
 
 my %ROUTES = (
-    info   => { method => 'GET',  handler => \&_info },
-    create => { method => 'POST', handler => \&_create },
-    list   => { method => 'GET',  handler => \&_list },
-    delete => { method => 'POST', handler => \&_delete },
+    info    => { method => 'GET',  handler => \&_info },
+    create  => { method => 'POST', handler => \&_create },
+    list    => { method => 'GET',  handler => \&_list },
+    delete  => { method => 'POST', handler => \&_delete },
+    presets => { method => 'GET',  handler => \&_presets },
+    preset  => { method => 'GET',  handler => \&_preset },
 );
 
 sub to_app { return BuzzBingo::Web::dispatch(\%ROUTES, before => \&_csrf_guard) }
@@ -65,45 +69,18 @@ sub session_url {
 ##----------------------------------------------------------------------
 ## Handlers
 
-sub _allowed_sizes {
-    my @sizes = grep { /\A[1-9][0-9]*\z/ } map { s/\s+//gr } split /,/, BuzzBingo::Config->get('board_sizes');
-    die "BuzzBingo: config board_sizes has no valid size\n" unless @sizes;    # config error -> 500 + log
-    return map { 0 + $_ } @sizes;
-}
-
 # Version and form settings for the admin page (R-VER-4, R-SIZE-2).
 sub _info {
     return {
         version     => $BuzzBingo::VERSION,
-        board_sizes => [ _allowed_sizes() ],
+        board_sizes => [ BuzzBingo::Options::allowed_sizes() ],
         size        => 0 + BuzzBingo::Config->get('size'),
     };
 }
 
-# normalize_options(\%params) -> {title, size, targets => [...], sound => 0|1, center_free => 0|1}
-# Validates and normalizes the session options of `create` (and of preset files):
-# missing values get their defaults; bad ones throw a 400 BuzzBingo::Error.
-# `targets` is newline-separated text (R-ADM-3).
-sub normalize_options {
-    my $params = shift;
-    my $size = defined $params->{size} ? BuzzBingo::Web::int_param($params, 'size')
-                                       : 0 + BuzzBingo::Config->get('size');
-    BuzzBingo::Error->throw(400, "Unsupported board size $size") unless grep { $_ == $size } _allowed_sizes();
-    my %opts = (
-        size        => $size,
-        title       => BuzzBingo::Util::normalize_title($params->{title}),
-        targets     => BuzzBingo::Util::normalize_targets($params->{targets}),
-        sound       => defined $params->{sound} ? BuzzBingo::Web::bool_param($params, 'sound') : 0,
-        center_free => defined $params->{center_free} ? BuzzBingo::Web::bool_param($params, 'center_free') : 0,
-    );
-    BuzzBingo::Error->throw(400, 'Center FREE needs an odd board size. Bzzz.')    # R-CFREE-1
-        if $opts{center_free} && !($size % 2);
-    return \%opts;
-}
-
 sub _create {
     my ($params, $req) = @_;
-    my $o = normalize_options($params);
+    my $o = BuzzBingo::Options::normalize($params);
 
     my $id = BuzzBingo::DB::txn(sub {
         my $dbh = shift;
@@ -140,6 +117,21 @@ sub _list {
         players => 0 + $_->{players},
         url     => session_url($base, $_->{id}),
     } } @$rows ];
+}
+
+# R-PRESET-4: all preset files (invalid ones are skipped and logged).
+sub _presets { return BuzzBingo::Preset::load_all() }
+
+# R-PRESET-6: an existing session's options as a preset (export).
+sub _preset {
+    my ($params) = @_;
+    my $id = $params->{id};
+    my $row;
+    $row = BuzzBingo::DB::dbh()->selectrow_hashref(
+        'SELECT title, size, targets, sound, center_free FROM sessions WHERE id = ?', undef, $id)
+        if defined($id) && !ref($id) && $id =~ /\A[a-z0-9]{1,64}\z/;
+    BuzzBingo::Error->throw(404, 'No such session') unless $row;
+    return BuzzBingo::Preset::from_session($row);
 }
 
 sub _delete {

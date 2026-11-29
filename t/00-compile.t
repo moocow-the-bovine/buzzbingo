@@ -11,6 +11,8 @@ for my $module (qw(
     BuzzBingo::Board
     BuzzBingo::DB
     BuzzBingo::Web
+    BuzzBingo::Options
+    BuzzBingo::Preset
     BuzzBingo::App
     BuzzBingo::Admin
 )) {

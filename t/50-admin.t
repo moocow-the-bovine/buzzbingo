@@ -9,6 +9,7 @@ use Plack::Test;
 
 use BuzzBingo;
 use BuzzBingo::Admin;
+use BuzzBingo::Options;
 use BuzzBingo::App;
 use BuzzBingo::DB;
 use BuzzBingo::Util;
@@ -158,9 +159,9 @@ subtest 'create: sizes and center FREE (R-SIZE-1, R-CFREE-1)' => sub {
     $d = create(targets => 'x', size => 3);
     ($cf) = BuzzBingo::DB::dbh()->selectrow_array('SELECT center_free FROM sessions WHERE id = ?', undef, $d->{id});
     is($cf, 0, 'default off');
-    my $opts = BuzzBingo::Admin::normalize_options({ targets => "b\na\nB" });
+    my $opts = BuzzBingo::Options::normalize({ targets => "b\na\nB" });
     is_deeply($opts, { title => 'BuzzBingo', size => 3, targets => [qw(b a)], sound => 0, center_free => 0 },
-              'normalize_options defaults');
+              'Options::normalize defaults');
 };
 
 subtest 'CSRF guard (R-API-1)' => sub {

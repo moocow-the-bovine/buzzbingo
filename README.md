@@ -97,31 +97,50 @@ Notes:
 git -C /opt/buzzbingo pull
 ```
 
-No restart is needed: every request runs a fresh CGI process. The database schema is created automatically on the first request. After an update, players may need a reload (or a hard reload) to pick up new JS/CSS.
+No restart is needed: every request runs a fresh CGI process. The database schema is created automatically on the first request, and an older database is upgraded automatically, too (keeping all sessions). A backup of `data/buzzbingo.sqlite` before updating doesn't hurt. After an update, players may need a reload (or a hard reload) to pick up new JS/CSS.
 
 ## Configuration
 
 The defaults are fine for most setups. Each setting can be overridden with an environment variable, which for Apache means a `SetEnv` line inside the `<Directory …/www>` block of the config snippet (commented-out examples are there):
 
-| Variable                   | Default            | Meaning                                                                                                |
-|----------------------------|--------------------|--------------------------------------------------------------------------------------------------------|
-| `BUZZBINGO_DATA_DIR`       | `<checkout>/data`  | Directory for `buzzbingo.sqlite`. It must be writable by the web server.                               |
-| `BUZZBINGO_BASE_URL`       | *(unset)*          | Public base URL for session links, e.g. `https://bingo.example.org/buzzbingo`. See below.              |
-| `BUZZBINGO_POLL_MS`        | `2000`             | How often clients poll for news (ms).                                                                  |
-| `BUZZBINGO_DEBOUNCE_S`     | `5`                | Delay before other players see a "called" notification; un-calling within it cancels the notification. |
-| `BUZZBINGO_BOARD_SIZES`    | `3`                | Comma-separated board sizes the admin API accepts. The admin page only offers 3×3.                     |
-| `BUZZBINGO_MAX_TARGETS`    | `200`              | Input limits                                                                                           |
-| `BUZZBINGO_MAX_TARGET_LEN` | `100`              | Input limits                                                                                           |
-| `BUZZBINGO_MAX_NAME_LEN`   | `40`               | Input limits                                                                                           |
-| `BUZZBINGO_MAX_TITLE_LEN`  | `100`              | Input limits                                                                                           |
-| `BUZZBINGO_DB_FILE`        | `buzzbingo.sqlite` | Database file name                                                                                     |
-| `BUZZBINGO_SIZE`           | `3`                | default board size                                                                                     |
-| `BUZZBINGO_DEFAULT_TITLE`  | `BuzzBingo`        | Default session title                                                                                  |
+| Variable                   | Default              | Meaning                                                                                                |
+|----------------------------|----------------------|--------------------------------------------------------------------------------------------------------|
+| `BUZZBINGO_DATA_DIR`       | `<checkout>/data`    | Directory for `buzzbingo.sqlite`. It must be writable by the web server.                               |
+| `BUZZBINGO_BASE_URL`       | *(unset)*            | Public base URL for session links, e.g. `https://bingo.example.org/buzzbingo`. See below.              |
+| `BUZZBINGO_POLL_MS`        | `2000`               | How often clients poll for news (ms).                                                                  |
+| `BUZZBINGO_DEBOUNCE_S`     | `5`                  | Delay before other players see a "called" notification; un-calling within it cancels the notification. |
+| `BUZZBINGO_BOARD_SIZES`    | `3,4,5`              | Comma-separated board sizes the admin page offers and the admin API accepts.                           |
+| `BUZZBINGO_MAX_TARGETS`    | `200`                | Input limits                                                                                           |
+| `BUZZBINGO_MAX_TARGET_LEN` | `100`                | Input limits                                                                                           |
+| `BUZZBINGO_MAX_NAME_LEN`   | `40`                 | Input limits                                                                                           |
+| `BUZZBINGO_MAX_TITLE_LEN`  | `100`                | Input limits                                                                                           |
+| `BUZZBINGO_DB_FILE`        | `buzzbingo.sqlite`   | Database file name                                                                                     |
+| `BUZZBINGO_SIZE`           | `3`                  | default board size                                                                                     |
+| `BUZZBINGO_DEFAULT_TITLE`  | `BuzzBingo`          | Default session title                                                                                  |
+| `BUZZBINGO_PRESET_DIR`     | `<checkout>/presets` | Directory with session presets (`*.json`). See "Presets" below.                                        |
 
 
 The full list, with defaults, is in `lib/BuzzBingo/Config.pm`.
 
 **About `BUZZBINGO_BASE_URL`:** leave it unset. Session links are then derived from the request (scheme, host and prefix) and are always absolute. Only set it if the public URL differs from what Apache sees, e.g. behind a reverse proxy. If you do set it, it **must be a full URL with scheme and host**: a path-only value like `/buzzbingo` produces relative links, which don't work when pasted into an email.
+
+## Presets
+
+A preset fills in the admin page's "New session" form: pick one from the **Preset** menu, adjust anything you like, then press "Create session". Presets are JSON files in the preset directory (`presets/` in the checkout, or `BUZZBINGO_PRESET_DIR`); the file name without `.json` is the name in the menu:
+
+```json
+{
+  "title": "Weekly Hive Sync",
+  "size": 3,
+  "targets": ["synergy", "leverage", "circle back"],
+  "sound": true,
+  "center_free": false
+}
+```
+
+All keys are optional (missing ones get the form's defaults) and the values follow the same rules as the form. A file that isn't valid is left out of the menu, with the reason in Apache's error log. `presets/example.json` is a starting point.
+
+The app never writes presets. To turn an existing session into one, press its **Preset** button in the session list: it shows the session as preset JSON with a "Copy" button and a suggested file name. Save that as a file in the preset directory (and commit it, if you like); it appears in the menu after a reload. Untracked files in `presets/` survive `git pull`; for presets you don't want in the repository at all, point `BUZZBINGO_PRESET_DIR` somewhere else.
 
 ## Development
 
@@ -148,11 +167,13 @@ The tests cover the core modules, both JSON APIs over HTTP (with a fake clock, s
 
 ```
 lib/BuzzBingo/   Perl modules: Config, Error, Util, Board, DB, Web (shared PSGI plumbing),
+                 Options (session option checks), Preset (preset files),
                  App (player API), Admin (admin API)
 www/             what Apache serves: index.html, app.js, style.css, api.cgi,
                  admin/{index.html, admin.js, api.cgi}
 bin/dev.psgi     local dev server
 deploy/          Apache config snippet
+presets/         session presets (JSON)
 data/            SQLite database (git-ignored)
 t/               tests
 ```

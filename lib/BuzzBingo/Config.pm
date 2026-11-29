@@ -26,6 +26,7 @@ my %DEFAULTS = (
     max_title_len  => 100,
     default_title  => 'BuzzBingo',
     base_url       => undef,
+    preset_dir     => File::Spec->catdir($ROOT, 'presets'),    # R-PRESET-1
 );
 
 sub app_root { return $ROOT }

@@ -133,8 +133,10 @@ Sections are ordered so that none depends on a later one:
 
 ## 6. Presets (F-2; R-PRESET-*)
 
-- [ ] Config: `preset_dir` (default `<app root>/presets`, env `BUZZBINGO_PRESET_DIR`) (R-PRESET-1).
-- [ ] `lib/BuzzBingo/Preset.pm`:
+_Note (D-53): the option validation planned in §3 as `BuzzBingo::Admin::normalize_options` / `_allowed_sizes` now lives in `BuzzBingo::Options` (`normalize`, `allowed_sizes`)._
+
+- [x] Config: `preset_dir` (default `<app root>/presets`, env `BUZZBINGO_PRESET_DIR`) (R-PRESET-1).
+- [x] `lib/BuzzBingo/Preset.pm`:
   - `load_all()` → sorted (case-insensitive) list of `{name, title, size, targets, sound, center_free}`.
     - Reads `*.json` regular files, skipping dotfiles and subdirectories; a missing directory → `[]`.
     - Size limit 64 KiB; strips a BOM; decodes UTF-8 JSON; requires an object.
@@ -142,18 +144,18 @@ Sections are ordered so that none depends on a later one:
     - `targets` must be an array of strings; it is joined with `"\n"` and validated via the §3 `normalize_options`.
     - Invalid files: `warn` with the file name + reason, then skip.
   - `from_session($row)` → the preset object for a session row (R-PRESET-1/2/3).
-- [ ] Admin actions: `presets` (GET) → `load_all()`; `preset` (GET `id`) → `from_session`, 404 for an unknown id (§8.2).
-- [ ] `presets/example.json`: a generic, silly buzzword list (≥ 9 TARGETs, size 3, sound on) (R-PRESET-7).
-- [ ] Admin page, dropdown (R-PRESET-4):
+- [x] Admin actions: `presets` (GET) → `load_all()`; `preset` (GET `id`) → `from_session`, 404 for an unknown id (§8.2).
+- [x] `presets/example.json`: a generic, silly buzzword list (≥ 9 TARGETs, size 3, sound on) (R-PRESET-7).
+- [x] Admin page, dropdown (R-PRESET-4):
   - a "Preset" select above the form with a placeholder option, filled from `presets`;
   - picking an option fills title, size (the option must exist), TARGETs (joined with newlines), sound and center FREE (and updates the checkbox visibility), then resets the select to the placeholder;
   - the "no presets" hint and the error display.
-- [ ] Admin page, export (R-PRESET-6):
+- [x] Admin page, export (R-PRESET-6):
   - a "Preset" button per session row toggles a detail row with a read-only `<textarea>` holding `JSON.stringify({title, size, targets, sound, center_free}, null, 2)` from the `preset` action;
   - a "Copy" button (shared copy helper with the URL copy, including its fallback);
   - the hint `presets/<slug>.json`.
-- [ ] README: a "Presets" section (directory, format, export button, `BUZZBINGO_PRESET_DIR`).
-- [ ] Tests (new `t/55-preset.t` with a temp `BUZZBINGO_PRESET_DIR`):
+- [x] README: a "Presets" section (directory, format, export button, `BUZZBINGO_PRESET_DIR`).
+- [x] Tests (new `t/55-preset.t` with a temp `BUZZBINGO_PRESET_DIR`):
   - a valid file;
   - missing keys → defaults; unknown keys ignored;
   - a BOM;
@@ -161,14 +163,14 @@ Sections are ordered so that none depends on a later one:
   - dotfiles and subdirectories ignored; a missing directory;
   - sort order;
   - a round trip: create session → `preset` → write the result to a file → `presets` returns the same options.
-  - `t/50-admin.t`: `presets`/`preset` over HTTP, 404.
-- [ ] Browser check:
+  - `presets`/`preset` over HTTP, 404 (in `t/55-preset.t`, next to the file tests).
+- [x] Browser check:
   - the dropdown lists `example` and fills the form;
   - the export row shows JSON; "Copy" works (or the fallback message appears in headless mode);
   - saving that JSON into the temp preset dir and reloading → it is listed and fills the same options;
   - the no-presets hint with an empty dir;
   - no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Review, triage, commit, check in.
 
 ## 7. Documentation (T-2, T-3; R-POD-*, R-APIDOC-*, R-VER-2)
 
