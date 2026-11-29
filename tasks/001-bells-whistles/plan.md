@@ -192,6 +192,6 @@ _Note (D-53): the option validation planned in §3 as `BuzzBingo::Admin::normali
 
 - [x] Walk through the whole manual checklist (spec §13 items 1–8, plus baseline §12 items 2–8) on the dev server via Playwright, at phone and desktop sizes.
 - [x] Sync docs if anything drifted: the spec (mark *(proposal)* items that were changed during implementation), "Maybe later" in `context.md` with deferred findings, and the README install notes (no new packages expected).
-- [ ] Version: stays `0.0.1` on this branch (D-44: this branch introduces versioning; the bump rule applies from the next branch on). Confirm with the owner.
-- [ ] Final reviewer pass over the whole branch diff against `main` (`git diff main...`), if the owner wants one.
-- [ ] Report to the owner: the branch is ready to merge to `main`, plus the remaining manual checks (sound, the real VM deployment incl. the DB migration on the live `buzzbingo.sqlite`, and a backup before upgrading).
+- [x] Version: stays `0.0.1` on this branch (D-44: this branch introduces versioning; the bump rule applies from the next branch on). Confirmed by the owner (2026-11-29).
+- [o] Final reviewer pass over the whole branch diff against `main` (`git diff main...`), if the owner wants one. *Not for now (owner, 2026-11-29).*
+- [x] Report to the owner: the branch is ready to merge to `main`, plus the remaining manual checks (sound, the real VM deployment incl. the DB migration on the live `buzzbingo.sqlite`, and a backup before upgrading).
