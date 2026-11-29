@@ -69,4 +69,50 @@ subtest 'complete_lines' => sub {
     ok(!eval { BuzzBingo::Board::complete_lines(3, [1, 1]); 1 }, 'wrong length dies');
 };
 
+subtest 'sizes 4 and 5 (R-SIZE-1)' => sub {
+    for my $n (4, 5) {
+        my $c = $n * $n;
+        my $cells = BuzzBingo::Board::generate($n, [ @POOL[ 0 .. 9 ] ]);
+        is(scalar @$cells, $c, "${n}x$n: $c cells");
+        is(scalar(grep { $_->{free} } @$cells), $c - 10, "${n}x$n: FREE padding");
+        $cells = BuzzBingo::Board::generate($n, \@POOL);
+        is(scalar(grep { $_->{free} } @$cells), 0, "${n}x$n: no FREE with enough targets");
+        my %seen; $seen{ $_->{text} }++ for @$cells;
+        is(scalar keys %seen, $c, "${n}x$n: no repeats");
+        is(scalar @{ BuzzBingo::Board::lines($n) }, 2 * $n + 2, "${n}x$n: 2N+2 lines");
+        my $all = [ (1) x $c ];
+        is(BuzzBingo::Board::complete_lines($n, $all), 2 * $n + 2, "${n}x$n: full board");
+        my @row = ((1) x $n, (0) x ($c - $n));
+        is(BuzzBingo::Board::complete_lines($n, \@row), 1, "${n}x$n: one row");
+        my @diag = map { $_ % ($n + 1) == 0 ? 1 : 0 } 0 .. $c - 1;
+        is(BuzzBingo::Board::complete_lines($n, \@diag), 1, "${n}x$n: main diagonal");
+    }
+};
+
+subtest 'center_free (R-CFREE-2)' => sub {
+    for my $n (3, 5) {
+        my $c = $n * $n;
+        my $mid = ($c - 1) / 2;
+        for my $k (0, 4, $c - 1, $c, 50) {
+            my $cells = BuzzBingo::Board::generate($n, [ @POOL[ 0 .. $k - 1 ] ], center_free => 1);
+            is(scalar @$cells, $c, "${n}x$n/$k targets: $c cells");
+            ok($cells->[$mid]{free}, "${n}x$n/$k targets: center is FREE");
+            my @texts = map { $_->{text} } grep { !$_->{free} } @$cells;
+            my $expect = $k < $c - 1 ? $k : $c - 1;
+            is(scalar @texts, $expect, "${n}x$n/$k targets: $expect texts");
+            my %seen; $seen{$_}++ for @texts;
+            ok(!grep({ $_ > 1 } values %seen), "${n}x$n/$k targets: no repeats");
+        }
+    }
+    my %free_patterns;
+    for (1 .. 30) {
+        my $cells = BuzzBingo::Board::generate(3, [ @POOL[ 0 .. 4 ] ], center_free => 1);
+        $free_patterns{ join '', map { $_->{free} ? 1 : 0 } @$cells }++;
+    }
+    cmp_ok(scalar keys %free_patterns, '>', 1, 'other FREE cells still vary');
+    ok(!eval { BuzzBingo::Board::generate(4, [], center_free => 1); 1 }, 'even size dies');
+    my $plain = BuzzBingo::Board::generate(3, [ @POOL[ 0 .. 8 ] ], center_free => 0);
+    ok(!grep({ $_->{free} } @$plain), 'center_free => 0: unchanged');
+};
+
 done_testing;

@@ -44,7 +44,7 @@ sub _session_row {
     my ($dbh, $id) = @_;
     my $row;
     $row = $dbh->selectrow_hashref(
-        'SELECT id, title, size, targets, sound FROM sessions WHERE id = ?', undef, $id)
+        'SELECT id, title, size, targets, sound, center_free FROM sessions WHERE id = ?', undef, $id)
         if defined($id) && !ref($id) && $id =~ /\A[a-z0-9]{1,64}\z/;
     BuzzBingo::Error->throw(404, 'No such session. Ask your admin for a fresh link.') unless $row;
     return $row;
@@ -72,6 +72,13 @@ sub _client_cells {
             called => $called->[$_]       ? JSON::PP::true : JSON::PP::false,
         } } 0 .. $#$cells
     ];
+}
+
+# A fresh random board for session row $s (R-BOARD-1/2, R-CFREE-2).
+sub _new_cells {
+    my $s = shift;
+    return BuzzBingo::Board::generate($s->{size}, BuzzBingo::DB::from_json($s->{targets}),
+                                      center_free => $s->{center_free});
 }
 
 sub _add_event {
@@ -105,7 +112,7 @@ sub _login {
         my $dbh = shift;
         my $now = BuzzBingo::Util::now();
         my $s   = _session_row($dbh, $params->{s});
-        my $cells = BuzzBingo::Board::generate($s->{size}, BuzzBingo::DB::from_json($s->{targets}));
+        my $cells = _new_cells($s);
         my $inserted = $dbh->do(
             'INSERT OR IGNORE INTO players (session_id, name_key, name, cells, called, created)
              VALUES (?, ?, ?, ?, ?, ?)', undef,

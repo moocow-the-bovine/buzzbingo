@@ -16,21 +16,32 @@ sub _check_size {
     return $size;
 }
 
-# generate($size, \@targets) -> [ {text => $t, free => false} | {text => undef, free => true}, ... ]
+# generate($size, \@targets, %opts) -> [ {text => $t, free => false} | {text => undef, free => true}, ... ]
 # Uses a random subset if there are more TARGETS than cells, pads with FREE cells
 # if there are fewer, and shuffles the result. @targets must already be distinct.
+# With center_free => 1 (odd sizes only) the center cell is always FREE and the
+# other cells are filled the same way (R-CFREE-2).
 sub generate {
-    my ($size, $targets) = @_;
+    my ($size, $targets, %opts) = @_;
     my $ncells = _check_size($size)**2;
+    my $center;
+    if ($opts{center_free}) {
+        die "BuzzBingo::Board: center_free needs an odd size, got $size\n" unless $size % 2;
+        $center = ($ncells - 1) / 2;
+    }
+    my $slots = defined $center ? $ncells - 1 : $ncells;
     BuzzBingo::Util::seed_rng();
     my @picked = List::Util::shuffle(@{ $targets || [] });
-    splice(@picked, $ncells) if @picked > $ncells;
-    my @cells = (
+    splice(@picked, $slots) if @picked > $slots;
+    my @cells = List::Util::shuffle(
         (map { { text => $_, free => JSON::PP::false } } @picked),
-        (map { { text => undef, free => JSON::PP::true } } 1 .. ($ncells - @picked)),
+        (map { _free() } 1 .. ($slots - @picked)),
     );
-    return [ List::Util::shuffle(@cells) ];
+    splice(@cells, $center, 0, _free()) if defined $center;
+    return \@cells;
 }
+
+sub _free { return { text => undef, free => JSON::PP::true } }
 
 # FREE cells start out called (R-BOARD-4).
 sub initial_called {

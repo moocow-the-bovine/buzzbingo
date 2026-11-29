@@ -260,14 +260,26 @@
     });
   }
 
-  // Shrink the font of cells whose text overflows (long TARGETS).
+  // Shrink the font of cells whose text doesn't fit (long TARGETS). The longest word is
+  // measured unbroken (width: min-content), so a long word shrinks the font instead of
+  // being split mid-word; `overflow-wrap: anywhere` stays the last resort below 8 px.
   function fitText() {
     for (const cell of $('board').querySelectorAll('.cell:not(.free)')) {
       const label = cell.firstChild;
+      const cs = getComputedStyle(cell);
+      const inner = cell.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const longestWord = () => {
+        label.style.width = 'min-content';
+        label.style.overflowWrap = 'normal';    // `anywhere` would shrink min-content to one letter
+        label.style.hyphens = 'manual';         // whole words, not hyphenated pieces
+        const w = label.getBoundingClientRect().width;
+        label.style.width = label.style.overflowWrap = label.style.hyphens = '';
+        return w;
+      };
       label.style.fontSize = '';
-      let size = parseFloat(getComputedStyle(cell).fontSize);
-      while ((label.scrollHeight > cell.clientHeight * 0.9 || label.scrollWidth > cell.clientWidth * 0.95) && size > 8) {
-        size -= 1;
+      let size = parseFloat(cs.fontSize);
+      while ((label.scrollHeight > cell.clientHeight * 0.9 || longestWord() > inner) && size > 8) {
+        size -= 0.5;
         label.style.fontSize = size + 'px';
       }
     }

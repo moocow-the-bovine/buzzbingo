@@ -142,7 +142,9 @@ main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
   background: var(--paper);
   box-shadow: none;
   font-weight: 650;
-  font-size: clamp(.7rem, 3.4vmin, 1.25rem);
+  /* scale gently with the board size: 1 at 3x3, ~.9 at 4x4, ~.82 at 5x5 (R-SIZE-1) */
+  --fs: calc(9 / (var(--n) + 6));
+  font-size: clamp(.6rem, calc(3.4vmin * var(--fs)), calc(1.25rem * var(--fs)));
   line-height: 1.15;
   text-align: center;
   overflow: hidden;
@@ -175,7 +177,7 @@ main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
   background: repeating-linear-gradient(-45deg, var(--yellow) 0 10px, #ffe066 10px 20px);
 }
 .cell.free:hover { background: repeating-linear-gradient(-45deg, var(--yellow) 0 10px, #ffe066 10px 20px); }
-.cell.free .label { font-size: clamp(1.6rem, 9vmin, 3.4rem); }
+.cell.free .label { font-size: clamp(1rem, calc(27vmin / var(--n)), calc(10.2rem / var(--n))); }
 .cell.free.called::after { inset: 16%; opacity: .35; }
 
 .cell.pending { opacity: .85; }
@@ -306,6 +308,7 @@ table.sessions th, table.sessions td {
 table.sessions td:first-child { white-space: normal; overflow-wrap: break-word; width: 100%; }
 table.sessions th { border-bottom-color: var(--ink); }
 table.sessions .num { text-align: right; }
+table.sessions .size { font-variant-numeric: tabular-nums; }
 table.sessions a { font-family: ui-monospace, monospace; font-size: .9em; }
 
 @media (max-width: 600px) {

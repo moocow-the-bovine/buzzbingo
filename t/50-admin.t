@@ -58,7 +58,7 @@ sub create {
 subtest 'info (R-VER-4, R-SIZE-2)' => sub {
     my ($code, $data, $res) = admin_get('info');
     is($code, 200, 'ok');
-    is_deeply($data, { version => $BuzzBingo::VERSION, board_sizes => [3], size => 3 }, 'payload');
+    is_deeply($data, { version => $BuzzBingo::VERSION, board_sizes => [ 3, 4, 5 ], size => 3 }, 'payload');
     is($res->header('X-BuzzBingo-Version'), $BuzzBingo::VERSION, 'version header');
     local $ENV{BUZZBINGO_BOARD_SIZES} = ' 5, 3 ,x';
     (undef, $data) = admin_get('info');
@@ -102,7 +102,7 @@ subtest 'create' => sub {
 };
 
 subtest 'create: validation' => sub {
-    my ($code, $data) = admin_post(create => { targets => 'x', size => 4 });
+    my ($code, $data) = admin_post(create => { targets => 'x', size => 6 });
     is($code, 400, 'unsupported size');
     like($data->{error}, qr/size/, 'message');
     {
@@ -134,6 +134,33 @@ subtest 'create: validation' => sub {
     is($code, 400, 'title too long');
     ($code) = admin_post(create => { targets => 'x', sound => 'loud' });
     is($code, 400, 'bogus sound flag');
+};
+
+subtest 'create: sizes and center FREE (R-SIZE-1, R-CFREE-1)' => sub {
+    for my $n (3, 4, 5) {
+        my ($code, $data) = admin_post(create => { targets => 'x', size => $n });
+        is($code, 200, "size $n");
+    }
+    my ($code, $data) = admin_post(create => { targets => 'x', size => 4, center_free => JSON::PP::true });
+    is($code, 400, 'center FREE with an even size');
+    like($data->{error}, qr/odd board size/, 'message');
+    ($code) = admin_post(create => { targets => 'x', size => 4, center_free => JSON::PP::false });
+    is($code, 200, 'center_free false with an even size is fine');
+    ($code) = admin_post(create => { targets => 'x', size => 3, center_free => 'yes' });
+    is($code, 400, 'center_free must be a boolean');
+    my $d = create(targets => 'x', size => 5, center_free => JSON::PP::true);
+    my ($cf) = BuzzBingo::DB::dbh()->selectrow_array('SELECT center_free FROM sessions WHERE id = ?', undef, $d->{id});
+    is($cf, 1, 'stored');
+    my (undef, $list) = admin_get('list');
+    my ($item) = grep { $_->{id} eq $d->{id} } @$list;
+    ok(JSON::PP::is_bool($item->{center_free}) && $item->{center_free}, 'list: center_free true');
+    is($item->{size}, 5, 'list: size');
+    $d = create(targets => 'x', size => 3);
+    ($cf) = BuzzBingo::DB::dbh()->selectrow_array('SELECT center_free FROM sessions WHERE id = ?', undef, $d->{id});
+    is($cf, 0, 'default off');
+    my $opts = BuzzBingo::Admin::normalize_options({ targets => "b\na\nB" });
+    is_deeply($opts, { title => 'BuzzBingo', size => 3, targets => [qw(b a)], sound => 0, center_free => 0 },
+              'normalize_options defaults');
 };
 
 subtest 'CSRF guard (R-API-1)' => sub {
@@ -172,6 +199,7 @@ subtest 'list' => sub {
     is($list->[0]{created}, $T, 'created');
     is($list->[0]{size}, 3, 'size');
     ok(JSON::PP::is_bool($list->[0]{sound}), 'sound is a boolean');
+    ok(JSON::PP::is_bool($list->[0]{center_free}) && !$list->[0]{center_free}, 'center_free is a false boolean');
 };
 
 subtest 'delete' => sub {

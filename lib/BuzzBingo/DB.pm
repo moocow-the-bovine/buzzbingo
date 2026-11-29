@@ -11,7 +11,7 @@ use JSON::PP ();
 
 use BuzzBingo::Config;
 
-use constant SCHEMA_VERSION => 1;
+use constant SCHEMA_VERSION => 2;
 
 my @SCHEMA = (
     <<'SQL',
@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   size     INTEGER NOT NULL DEFAULT 3,
   targets  TEXT NOT NULL,
   sound    INTEGER NOT NULL DEFAULT 0,
-  created  REAL NOT NULL
+  created  REAL NOT NULL,
+  center_free INTEGER NOT NULL DEFAULT 0
 )
 SQL
     <<'SQL',
@@ -49,6 +50,12 @@ CREATE TABLE IF NOT EXISTS events (
 )
 SQL
     'CREATE INDEX IF NOT EXISTS events_poll ON events(session_id, visible_at)',
+);
+
+# Upgrades from older schema versions: target version => [statements] (R-DB-4).
+# A fresh DB gets @SCHEMA (always the latest) instead.
+my %MIGRATIONS = (
+    2 => [ 'ALTER TABLE sessions ADD COLUMN center_free INTEGER NOT NULL DEFAULT 0' ],
 );
 
 my ($DBH, $DBH_PATH);
@@ -93,7 +100,11 @@ sub _bootstrap {
     my ($version) = $dbh->selectrow_array('PRAGMA user_version');
     return if $version >= SCHEMA_VERSION;
     _in_txn($dbh, sub {
-        $dbh->do($_) for @SCHEMA;
+        # re-check under the write lock: a concurrent first request may have won the race
+        my ($v) = $dbh->selectrow_array('PRAGMA user_version');
+        return if $v >= SCHEMA_VERSION;
+        if ($v == 0) { $dbh->do($_) for @SCHEMA }
+        else         { $dbh->do($_) for map { @{ $MIGRATIONS{$_} } } $v + 1 .. SCHEMA_VERSION }
         $dbh->do('PRAGMA user_version = ' . SCHEMA_VERSION);
     });
     return;

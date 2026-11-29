@@ -49,8 +49,9 @@ sub _res {
 sub make_session {
     my ($id, $targets, %o) = @_;
     BuzzBingo::DB::dbh()->do(
-        'INSERT INTO sessions (id, title, size, targets, sound, created) VALUES (?,?,?,?,?,?)', undef,
-        $id, $o{title} // 'Test Bingo', 3, BuzzBingo::DB::to_json($targets), $o{sound} ? 1 : 0, $T);
+        'INSERT INTO sessions (id, title, size, targets, sound, center_free, created) VALUES (?,?,?,?,?,?,?)', undef,
+        $id, $o{title} // 'Test Bingo', $o{size} // 3, BuzzBingo::DB::to_json($targets), $o{sound} ? 1 : 0,
+        $o{center_free} ? 1 : 0, $T);
 }
 
 sub login {
@@ -404,6 +405,18 @@ subtest 'poll with an invalid name' => sub {
     is($code, 400, 'blank name -> 400');
     ($code) = api_get(action => 'poll', s => 'five5', since => 0);
     is($code, 400, 'missing name -> 400');
+};
+
+##----------------------------------------------------------------------
+subtest 'center FREE on a 5x5 session (R-CFREE-2)' => sub {
+    make_session('cf5', [ map { "t$_" } 1 .. 30 ], size => 5, center_free => 1);
+    my $d = login('cf5', 'Zed');
+    is($d->{board}{size}, 5, 'size 5');
+    is(scalar @{ $d->{board}{cells} }, 25, '25 cells');
+    ok($d->{board}{cells}[12]{free} && $d->{board}{cells}[12]{called}, 'center is FREE and called');
+    is(scalar(grep { $_->{free} } @{ $d->{board}{cells} }), 1, 'only the center is FREE');
+    my ($code, $data) = api_get(action => 'session', s => 'cf5');
+    is($data->{size}, 5, 'session size');
 };
 
 BuzzBingo::DB::disconnect();

@@ -80,15 +80,30 @@ sub _info {
     };
 }
 
-sub _create {
-    my ($params, $req) = @_;
-
+# normalize_options(\%params) -> {title, size, targets => [...], sound => 0|1, center_free => 0|1}
+# Validates and normalizes the session options of `create` (and of preset files):
+# missing values get their defaults; bad ones throw a 400 BuzzBingo::Error.
+# `targets` is newline-separated text (R-ADM-3).
+sub normalize_options {
+    my $params = shift;
     my $size = defined $params->{size} ? BuzzBingo::Web::int_param($params, 'size')
                                        : 0 + BuzzBingo::Config->get('size');
     BuzzBingo::Error->throw(400, "Unsupported board size $size") unless grep { $_ == $size } _allowed_sizes();
-    my $title   = BuzzBingo::Util::normalize_title($params->{title});
-    my $targets = BuzzBingo::Util::normalize_targets($params->{targets});
-    my $sound   = defined $params->{sound} ? BuzzBingo::Web::bool_param($params, 'sound') : 0;
+    my %opts = (
+        size        => $size,
+        title       => BuzzBingo::Util::normalize_title($params->{title}),
+        targets     => BuzzBingo::Util::normalize_targets($params->{targets}),
+        sound       => defined $params->{sound} ? BuzzBingo::Web::bool_param($params, 'sound') : 0,
+        center_free => defined $params->{center_free} ? BuzzBingo::Web::bool_param($params, 'center_free') : 0,
+    );
+    BuzzBingo::Error->throw(400, 'Center FREE needs an odd board size. Bzzz.')    # R-CFREE-1
+        if $opts{center_free} && !($size % 2);
+    return \%opts;
+}
+
+sub _create {
+    my ($params, $req) = @_;
+    my $o = normalize_options($params);
 
     my $id = BuzzBingo::DB::txn(sub {
         my $dbh = shift;
@@ -96,9 +111,10 @@ sub _create {
         for (1 .. 5) {    # a token collision is astronomically unlikely; retry anyway
             my $id = BuzzBingo::Util::new_token();
             my $n  = $dbh->do(
-                'INSERT OR IGNORE INTO sessions (id, title, size, targets, sound, created)
-                 VALUES (?, ?, ?, ?, ?, ?)', undef,
-                $id, $title, $size, BuzzBingo::DB::to_json($targets), $sound, $now);
+                'INSERT OR IGNORE INTO sessions (id, title, size, targets, sound, center_free, created)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)', undef,
+                $id, $o->{title}, $o->{size}, BuzzBingo::DB::to_json($o->{targets}),
+                $o->{sound}, $o->{center_free}, $now);
             return $id if $n > 0;
         }
         die "could not allocate a unique session id\n";
@@ -109,7 +125,7 @@ sub _create {
 sub _list {
     my ($params, $req) = @_;
     my $rows = BuzzBingo::DB::dbh()->selectall_arrayref(
-        q{SELECT s.id, s.title, s.size, s.sound, s.created, COUNT(p.name_key) AS players
+        q{SELECT s.id, s.title, s.size, s.sound, s.center_free, s.created, COUNT(p.name_key) AS players
           FROM sessions s LEFT JOIN players p ON p.session_id = s.id
           GROUP BY s.id
           ORDER BY s.created DESC, s.id}, { Slice => {} });
@@ -119,6 +135,7 @@ sub _list {
         title   => $_->{title},
         size    => 0 + $_->{size},
         sound   => $_->{sound} ? JSON::PP::true : JSON::PP::false,
+        center_free => $_->{center_free} ? JSON::PP::true : JSON::PP::false,
         created => 0 + $_->{created},
         players => 0 + $_->{players},
         url     => session_url($base, $_->{id}),

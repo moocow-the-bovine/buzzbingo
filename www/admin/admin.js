@@ -55,6 +55,21 @@
          + `${sign}${p2(Math.floor(abs / 60))}${p2(abs % 60)}`;
   }
 
+  // ---- board size & center FREE (R-SIZE-2, R-CFREE-1) --------------------------
+
+  // The center-FREE option only exists for odd sizes.
+  function syncCenterFree() {
+    $('center-free-row').hidden = Number($('size').value) % 2 === 0;
+  }
+  $('size').addEventListener('change', syncCenterFree);
+  syncCenterFree();
+
+  function fillSizes(sizes, def) {
+    $('size').replaceChildren(...sizes.map((n) => el('option', { value: String(n), text: `${n}×${n}` })));
+    $('size').value = String(sizes.includes(def) ? def : sizes[0]);
+    syncCenterFree();
+  }
+
   // ---- create (R-ADM-2..4) ----------------------------------------------------
 
   $('create-form').addEventListener('submit', async (ev) => {
@@ -69,6 +84,7 @@
           size: Number($('size').value),
           targets: $('targets').value,
           sound: $('sound').checked,
+          center_free: !$('center-free-row').hidden && $('center-free').checked,
         },
       });
       $('url').value = data.url;
@@ -117,6 +133,8 @@
       del.addEventListener('click', () => remove(s, del));
       return el('tr', {},
         el('td', { text: s.title }),
+        el('td', { class: 'size', text: `${s.size}×${s.size}` + (s.center_free ? ' 🐝' : ''),
+                   title: s.center_free ? 'center cell always FREE' : '' }),
         el('td', { class: 'created', text: isoLocal(s.created) }),
         el('td', { class: 'num', text: String(s.players) }),
         el('td', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', text: s.id })),
@@ -140,6 +158,7 @@
   async function loadInfo() {
     try {
       const info = await api('info');
+      if (Array.isArray(info.board_sizes) && info.board_sizes.length) fillSizes(info.board_sizes, info.size);
       if (!info.version) return;
       $('version').textContent = `BuzzBingo v${info.version}`;
       $('version').hidden = false;

@@ -4,6 +4,7 @@ use utf8;
 use Test::More;
 use File::Temp ();
 
+use DBI;
 use BuzzBingo::Config;
 use BuzzBingo::DB;
 
@@ -22,7 +23,9 @@ subtest 'schema and pragmas' => sub {
     is(($dbh->selectrow_array('PRAGMA foreign_keys'))[0], 1, 'foreign_keys on');
     is(lc(($dbh->selectrow_array('PRAGMA journal_mode'))[0]), 'wal', 'WAL mode');
     is(($dbh->selectrow_array('PRAGMA busy_timeout'))[0], 3000, 'busy_timeout');
-    is(($dbh->selectrow_array('PRAGMA user_version'))[0], 1, 'schema version');
+    is(($dbh->selectrow_array('PRAGMA user_version'))[0], 2, 'schema version (R-DB-3)');
+    my %cols = map { $_->{name} => $_ } @{ $dbh->selectall_arrayref('PRAGMA table_info(sessions)', { Slice => {} }) };
+    ok($cols{center_free}, 'sessions.center_free');
 };
 
 subtest 'reconnect keeps data, bootstrap is idempotent' => sub {
@@ -116,6 +119,38 @@ subtest 'path change reconnects' => sub {
     my $dbh2 = BuzzBingo::DB::dbh();
     isnt($dbh2, $dbh, 'new handle');
     is(($dbh2->selectrow_array('SELECT COUNT(*) FROM sessions'))[0], 0, 'fresh DB');
+    BuzzBingo::DB::disconnect();
+};
+
+subtest 'migration from schema version 1 (R-DB-4)' => sub {
+    my $tmp3 = File::Temp->newdir;
+    local $ENV{BUZZBINGO_DATA_DIR} = "$tmp3";
+    BuzzBingo::DB::disconnect();
+    {   # hand-built version-1 DB, as shipped by the initial build
+        my $old = DBI->connect("dbi:SQLite:dbname=$tmp3/buzzbingo.sqlite", '', '', { RaiseError => 1 });
+        $old->do(q{CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT NOT NULL,
+                   size INTEGER NOT NULL DEFAULT 3, targets TEXT NOT NULL,
+                   sound INTEGER NOT NULL DEFAULT 0, created REAL NOT NULL)});
+        $old->do(q{CREATE TABLE players (session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+                   name_key TEXT NOT NULL, name TEXT NOT NULL, cells TEXT NOT NULL, called TEXT NOT NULL,
+                   created REAL NOT NULL, PRIMARY KEY (session_id, name_key))});
+        $old->do(q{CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                   session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE, type TEXT NOT NULL,
+                   name TEXT NOT NULL, cell INTEGER, text TEXT, created REAL NOT NULL,
+                   visible_at REAL NOT NULL, cancelled INTEGER NOT NULL DEFAULT 0)});
+        $old->do(q{INSERT INTO sessions (id, title, size, targets, sound, created)
+                   VALUES ('old1', 'Old', 3, '["a"]', 1, 5)});
+        $old->do('PRAGMA user_version = 1');
+        $old->disconnect;
+    }
+    my $dbh3 = BuzzBingo::DB::dbh();
+    is(($dbh3->selectrow_array('PRAGMA user_version'))[0], 2, 'upgraded to version 2');
+    my $row = $dbh3->selectrow_hashref(q{SELECT * FROM sessions WHERE id = 'old1'});
+    is($row->{title}, 'Old', 'existing session kept');
+    is($row->{center_free}, 0, 'existing session: center_free = 0');
+    BuzzBingo::DB::disconnect();
+    $dbh3 = BuzzBingo::DB::dbh();
+    is(($dbh3->selectrow_array('PRAGMA user_version'))[0], 2, 'reconnect: still version 2 (idempotent)');
     BuzzBingo::DB::disconnect();
 };
 

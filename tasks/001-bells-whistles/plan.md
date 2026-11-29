@@ -48,37 +48,37 @@ Sections are ordered so that none depends on a later one:
 
 ## 3. Board sizes and center FREE (F-4, F-5; R-SIZE-*, R-CFREE-*, R-DB-3/4)
 
-- [ ] `BuzzBingo::DB`: `SCHEMA_VERSION` 2.
+- [x] `BuzzBingo::DB`: `SCHEMA_VERSION` 2.
   - A fresh DB: the `sessions` table has `center_free INTEGER NOT NULL DEFAULT 0`.
   - A version-1 DB: run `ALTER TABLE sessions ADD COLUMN center_free INTEGER NOT NULL DEFAULT 0`.
   - Both in the existing bootstrap transaction, re-checking `user_version` inside it, so two concurrent first requests don't both migrate (R-DB-3/4).
-- [ ] `BuzzBingo::Board::generate($size, \@targets, %opts)`: with `center_free => 1` and odd `$size`, the center cell (index (N²−1)/2) is FREE, and the other N²−1 cells are filled and shuffled as before. If `center_free` is set for an even size, die (internal error: the caller validates) (R-CFREE-2).
-- [ ] Config: `board_sizes` default `3,4,5` (R-SIZE-1).
-- [ ] Admin `create`:
+- [x] `BuzzBingo::Board::generate($size, \@targets, %opts)`: with `center_free => 1` and odd `$size`, the center cell (index (N²−1)/2) is FREE, and the other N²−1 cells are filled and shuffled as before. If `center_free` is set for an even size, die (internal error: the caller validates) (R-CFREE-2).
+- [x] Config: `board_sizes` default `3,4,5` (R-SIZE-1).
+- [x] Admin `create`:
   - accept `center_free` (bool, default false);
   - 400 "Center FREE needs an odd board size. Bzzz." for even sizes;
   - store it.
   - Factor the option validation (title, size, targets, sound, center_free) into one function that §6's preset loader can reuse, e.g. `BuzzBingo::Admin::normalize_options(\%params) → \%opts` (R-CFREE-1).
-- [ ] Admin `list`: add `center_free`.
-- [ ] Player `login`: pass the session's `center_free` to `generate`.
-- [ ] Admin page:
+- [x] Admin `list`: add `center_free`.
+- [x] Player `login`: pass the session's `center_free` to `generate`.
+- [x] Admin page:
   - fill the size select from `info` (`3×3`, …), with the default selected (R-SIZE-2);
   - the "Center cell always FREE 🐝" checkbox is shown only for odd sizes and sent as `false` when hidden (R-CFREE-1);
   - the session list gets a "Size" column with 🐝 for center-FREE sessions (R-SIZE-3).
-- [ ] Player page CSS: 4×4 and 5×5 boards fit a ≈390 px-wide viewport without horizontal scrolling. Scale the cell padding and the FREE 🐝 size with `--n`, and check that `fitText` still shrinks long TARGETs, with an 8 px minimum (R-SIZE-1, R-PLAY-1).
-- [ ] Tests:
+- [x] Player page CSS: 4×4 and 5×5 boards fit a ≈390 px-wide viewport without horizontal scrolling. Scale the cell padding and the FREE 🐝 size with `--n`, and check that `fitText` still shrinks long TARGETs, with an 8 px minimum (R-SIZE-1, R-PLAY-1).
+- [x] Tests:
   - `t/20-board.t`: N = 4 and 5 (generation, lines); `center_free` for N = 3 and 5 with fewer and more TARGETs than cells (center FREE, no repeats, cell count); even size dies;
   - `t/30-db.t`: migration of a hand-built version-1 DB (column added, existing rows get 0, `user_version` = 2); a fresh DB is at 2;
   - `t/50-admin.t`: create with sizes 3/4/5, rejection of size 6 and of `center_free` with size 4; `list` fields;
   - `t/40-app.t`: login on a center-FREE 5×5 session gives a FREE center.
-- [ ] Browser check:
+- [x] Browser check:
   - create 4×4, 5×5 and 5×5-center-FREE sessions;
   - the checkbox appears/disappears with the size;
   - boards at phone and desktop size, with long TARGETs;
   - BINGO on a 5×5 board;
   - the "Size" column;
   - no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Review, triage, commit, check in.
 
 ## 4. New board (F-1; R-NEWB-*)
 
