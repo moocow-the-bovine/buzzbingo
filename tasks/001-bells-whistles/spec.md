@@ -147,10 +147,13 @@ Baseline conventions of §8 apply; full reference in `docs/http-api/` (R-APIDOC)
 
 ```
 lib/BuzzBingo.pm      # $VERSION + overview POD (R-VER-1, R-POD-1)
+lib/BuzzBingo/Options.pm  # session option validation shared by create and presets (D-53)
 lib/BuzzBingo/Preset.pm   # preset loading/validation + session → preset (R-PRESET-*) (proposal: accepted)
 presets/example.json  # shipped example preset (R-PRESET-7)
 docs/http-api/        # README.md, player.md, admin.md (R-APIDOC-1)
 t/05-pod.t            # POD checks (R-POD-3)
+t/06-apidocs.t        # API docs cover every action (R-APIDOC-4)
+t/55-preset.t         # presets (R-PRESET-*)
 ```
 
 Spec §2.2 of the baseline is not edited; this list extends it. The README gets short sections on versioning (R-VER-2) and presets (R-PRESET-1/2/6).
