@@ -114,14 +114,14 @@ Sections are ordered so that none depends on a later one:
 
 ## 5. CALL highlight (F-3; R-HILITE-*)
 
-- [ ] `app.js`: in `handleEvent`, for a `call` from another player, find the own non-FREE cell with `text === ev.text`. If found, highlight it:
+- [x] `app.js`: in `handleEvent`, for a `call` from another player, find the own non-FREE cell with `text === ev.text`. If found, highlight it:
   - remove the `buzzed` class, force a reflow, add it again (this restarts the highlight);
   - (re)start a per-index timer of `CALL_HILITE_MS` = 4000;
   - track it in `state.hilite: Map(index → timer)`.
 
   `updateBoard()` keeps the class. `buildBoard()` and new board/switch/logout clear the map and its timers (R-HILITE-1/3/4).
-- [ ] `style.css`: `.cell.buzzed`: a slight `transform: scale(1.06)` lift, a drop shadow, and a pulsing honey outline/glow via `outline`/`box-shadow` keyframes. Raise its `z-index` so neighbours don't clip it, and make sure the grid doesn't reflow. With `prefers-reduced-motion`: a static outline + tint (R-HILITE-2).
-- [ ] Browser check:
+- [x] `style.css`: `.cell.buzzed`: a slight `transform: scale(1.06)` lift, a drop shadow, and a pulsing honey outline/glow via `outline`/`box-shadow` keyframes. Raise its `z-index` so neighbours don't clip it, and make sure the grid doesn't reflow. With `prefers-reduced-motion`: a static outline + tint (R-HILITE-2).
+- [x] Browser check:
   - Bob calls a TARGET Alice has → Alice's toast + cell highlight ~5 s later, for ~4 s;
   - Carol without that TARGET → only the toast;
   - two quick CALLs → two cells highlighted at once;
@@ -129,7 +129,7 @@ Sections are ordered so that none depends on a later one:
   - readability at phone/desktop (screenshots during the highlight);
   - the own CALL highlights nothing;
   - no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Review, triage, commit, check in.
 
 ## 6. Presets (F-2; R-PRESET-*)
 

@@ -7,6 +7,7 @@
   const TOAST_MS = 6000;
   const BINGO_TOAST_MS = 12000;
   const BANNER_MS = 4000;
+  const CALL_HILITE_MS = 4000;                 // R-HILITE-1
   const MAX_BACKOFF_MS = 30000;
   const FETCH_TIMEOUT_MS = 15000;
   const MUTE_KEY = 'buzzbingo:mute';
@@ -28,6 +29,7 @@
     loginGen: 0,        // bumped on login/logout: stale queued requests are dropped
     boardSeq: 0,        // bumped on every local board change: stale poll boards are dropped
     newBoardBusy: false, // a "New board" request is queued or in flight (R-NEWB-5)
+    hilite: new Map(),  // cell index -> timer of a running CALL highlight (R-HILITE)
     pollTimer: null,
     pollDelay: 2000,
     pollGen: 0,         // invalidates stale poll loops after switching players
@@ -223,6 +225,7 @@
   }
 
   function buildBoard() {
+    clearHighlights();    // highlights belong to the old buttons (R-HILITE-4)
     const board = $('board');
     const focused = [...board.children].indexOf(document.activeElement);   // keep keyboard focus (D-41)
     board.style.setProperty('--n', state.session.size);
@@ -259,6 +262,30 @@
       // (with reduced motion no animationend fires and `dab` lingers until un-call: harmless)
       else if (animate && !was && !c.free) btn.classList.add('dab');
     });
+  }
+
+  // ---- CALL highlight (R-HILITE-*, D-46) -----------------------------------------
+
+  // Another player called `text`: if it's on our board, make that cell buzz for a while.
+  // Each cell has its own timer, so quick CALLs stack; a repeat CALL restarts the buzz.
+  function highlightTarget(text) {
+    const i = state.cells.findIndex((c) => !c.free && c.text === text);
+    const btn = i >= 0 ? $('board').children[i] : null;
+    if (!btn) return;
+    clearTimeout(state.hilite.get(i));
+    btn.classList.remove('buzzed');
+    void btn.offsetWidth;    // reflow, so re-adding the class restarts the animation
+    btn.classList.add('buzzed');
+    state.hilite.set(i, setTimeout(() => {
+      btn.classList.remove('buzzed');
+      state.hilite.delete(i);
+    }, CALL_HILITE_MS));
+  }
+
+  function clearHighlights() {
+    for (const timer of state.hilite.values()) clearTimeout(timer);
+    state.hilite.clear();
+    for (const btn of $('board').children) btn.classList.remove('buzzed');
   }
 
   // Shrink the font of cells whose text doesn't fit (long TARGETS). The longest word is
@@ -418,7 +445,7 @@
   function handleEvent(ev) {
     if (ev.user === state.name) return;
     if (ev.type === 'join') toast(`${ev.user} joined the hive`);
-    else if (ev.type === 'call') toast(`${ev.user} called: ${ev.text}`);
+    else if (ev.type === 'call') { toast(`${ev.user} called: ${ev.text}`); highlightTarget(ev.text); }
     else if (ev.type === 'bingo') { toast(`${ev.user}: BINGO!`, 'bingo'); playBuzz(); }
   }
 
@@ -440,6 +467,7 @@
     state.inflight = 0;
     state.pending.clear();
     setNewBoardBusy(false);
+    clearHighlights();
     $('login-error').textContent = message;
     show('view-login');
     $('name').focus();
