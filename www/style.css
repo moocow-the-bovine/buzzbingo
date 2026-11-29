@@ -163,9 +163,10 @@ main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
   border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
   background: radial-gradient(circle at 35% 30%, rgba(255, 226, 120, .78), rgba(240, 150, 0, .62) 60%, rgba(201, 122, 0, .55));
   box-shadow: inset 0 -4px 8px rgba(150, 80, 0, .25);
-  animation: dab .18s ease-out;
   pointer-events: none;
 }
+/* only a freshly marked cell gets the dab, not every re-rendered one (R-RENDER-1) */
+.cell.called.dab::after { animation: dab .18s ease-out; }
 @keyframes dab { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 .cell.free {
@@ -175,7 +176,7 @@ main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
 }
 .cell.free:hover { background: repeating-linear-gradient(-45deg, var(--yellow) 0 10px, #ffe066 10px 20px); }
 .cell.free .label { font-size: clamp(1.6rem, 9vmin, 3.4rem); }
-.cell.free.called::after { inset: 16%; opacity: .35; animation: none; }
+.cell.free.called::after { inset: 16%; opacity: .35; }
 
 .cell.pending { opacity: .85; }
 
@@ -267,7 +268,7 @@ main { padding: 1rem; max-width: 1100px; margin: 0 auto; }
 @keyframes wiggle { 50% { transform: rotate(-3deg) scale(1.04); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast, .toast.bingo, #banner .inner, .cell.called::after { animation: none; }
+  .toast, .toast.bingo, #banner .inner, .cell.called.dab::after { animation: none; }
   .toast.bingo { background: var(--yellow); color: var(--ink); border: 4px solid var(--ink); }
 }
 

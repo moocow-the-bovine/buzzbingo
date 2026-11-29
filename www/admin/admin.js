@@ -42,6 +42,19 @@
     return node;
   }
 
+  // Epoch seconds -> "YYYY-MM-DD HH:MM:SS+ZZZZ" in the browser's time zone (R-ADMTS-1/2).
+  // Built by hand so it doesn't depend on the browser locale.
+  function isoLocal(epochSeconds) {
+    const d = new Date(epochSeconds * 1000);
+    const p2 = (v) => String(v).padStart(2, '0');
+    const off = -d.getTimezoneOffset();          // minutes east of UTC
+    const sign = off < 0 ? '-' : '+';
+    const abs = Math.abs(off);
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} `
+         + `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`
+         + `${sign}${p2(Math.floor(abs / 60))}${p2(abs % 60)}`;
+  }
+
   // ---- create (R-ADM-2..4) ----------------------------------------------------
 
   $('create-form').addEventListener('submit', async (ev) => {
@@ -104,7 +117,7 @@
       del.addEventListener('click', () => remove(s, del));
       return el('tr', {},
         el('td', { text: s.title }),
-        el('td', { class: 'created', text: new Date(s.created * 1000).toLocaleString() }),
+        el('td', { class: 'created', text: isoLocal(s.created) }),
         el('td', { class: 'num', text: String(s.players) }),
         el('td', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener', text: s.id })),
         el('td', {}, del));

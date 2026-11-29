@@ -210,29 +210,54 @@
     return lines;
   }
 
+  // The board keeps its cell buttons and updates them in place (R-RENDER-2), so markers
+  // that were already there don't re-run their "dab" animation (W-1). The buttons are only
+  // rebuilt when the board itself changes (other texts/FREE cells, other size).
+  const boardKey = () => JSON.stringify([state.session.size, state.cells.map((c) => [c.text, !!c.free])]);
+  let builtKey = null;
+
   function renderBoard() {
+    if (boardKey() !== builtKey) buildBoard();
+    else updateBoard();
+  }
+
+  function buildBoard() {
     const board = $('board');
-    const n = state.session.size;
-    const focused = [...board.children].indexOf(document.activeElement);   // keep keyboard focus
-    board.style.setProperty('--n', n);
+    const focused = [...board.children].indexOf(document.activeElement);   // keep keyboard focus (D-41)
+    board.style.setProperty('--n', state.session.size);
     board.replaceChildren(...state.cells.map((c, i) => {
-      const called = state.pending.has(i) ? state.pending.get(i) : c.called;
-      const btn = el('button', {
-        type: 'button',
-        class: 'cell' + (c.free ? ' free' : '') + (called ? ' called' : '') + (state.pending.has(i) ? ' pending' : ''),
-      }, el('span', { class: 'label', text: c.free ? '🐝' : c.text }));
+      const btn = el('button', { type: 'button', class: 'cell' + (c.free ? ' free' : '') },
+                     el('span', { class: 'label', text: c.free ? '🐝' : c.text }));
       if (c.free) {
         btn.disabled = true;
         btn.setAttribute('aria-label', 'FREE');
         btn.title = 'FREE';
       } else {
-        btn.setAttribute('aria-pressed', String(!!called));
         btn.addEventListener('click', () => onCellClick(i));
+        btn.addEventListener('animationend', (ev) => { if (ev.animationName === 'dab') btn.classList.remove('dab'); });
       }
       return btn;
     }));
     if (focused >= 0 && board.children[focused]) board.children[focused].focus();
+    builtKey = boardKey();
+    updateBoard(false);
     fitText();
+  }
+
+  // animate: play the dab on cells that become called now (never on a fresh build).
+  function updateBoard(animate = true) {
+    const buttons = $('board').children;
+    state.cells.forEach((c, i) => {
+      const btn = buttons[i];
+      const called = state.pending.has(i) ? state.pending.get(i) : !!c.called;
+      const was = btn.classList.contains('called');
+      btn.classList.toggle('called', called);
+      btn.classList.toggle('pending', state.pending.has(i));
+      if (!c.free) btn.setAttribute('aria-pressed', String(called));
+      if (!called) btn.classList.remove('dab');
+      // (with reduced motion no animationend fires and `dab` lingers until un-call: harmless)
+      else if (animate && !was && !c.free) btn.classList.add('dab');
+    });
   }
 
   // Shrink the font of cells whose text overflows (long TARGETS).
@@ -319,7 +344,10 @@
         renderPlayers(data.players);
         // Multi-tab sync, unless a local change happened meanwhile (the poll's board may predate it).
         if (state.inflight === 0 && state.pending.size === 0 && seq === state.boardSeq) {
-          const changed = data.cells.some((c, i) => c.called !== state.cells[i].called);
+          // compare texts and FREE flags too: another tab may have got a new board (R-NEWB-6)
+          const changed = data.cells.length !== state.cells.length
+            || data.cells.some((c, i) => c.called !== state.cells[i].called
+                                      || c.text !== state.cells[i].text || c.free !== state.cells[i].free);
           state.cells = data.cells;
           state.lines = countLines(state.cells, state.session.size);
           if (changed) renderBoard();
@@ -378,6 +406,7 @@
       state.loginGen++;
       state.inflight = 0;
       state.boardSeq++;
+      builtKey = null;           // a fresh login always rebuilds (no dab animations)
       state.pending.clear();
       localStorage.setItem(NAME_KEY, data.name);
       $('me-name').textContent = data.name;

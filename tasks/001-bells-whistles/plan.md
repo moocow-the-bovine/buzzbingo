@@ -32,19 +32,19 @@ Sections are ordered so that none depends on a later one:
 
 ## 2. Admin timestamps and flicker-free board rendering (T-4, W-1; R-ADMTS-*, R-RENDER-*)
 
-- [ ] `admin.js`: helper `isoLocal(epochSeconds)` → `YYYY-MM-DD HH:MM:SS+ZZZZ` built from `Date` getters and `getTimezoneOffset()` (the offset's sign is inverted, so negative offsets give `+`; minutes are zero-padded). Use it for the "Created" column (R-ADMTS-1/2).
-- [ ] `app.js`: split `renderBoard()` into two functions (R-RENDER-2):
+- [x] `admin.js`: helper `isoLocal(epochSeconds)` → `YYYY-MM-DD HH:MM:SS+ZZZZ` built from `Date` getters and `getTimezoneOffset()` (the offset's sign is inverted, so negative offsets give `+`; minutes are zero-padded). Use it for the "Created" column (R-ADMTS-1/2).
+- [x] `app.js`: split `renderBoard()` into two functions (R-RENDER-2):
   - `buildBoard()`: creates the cell buttons once per board (login, switch, new board, or a poll board whose texts/FREE flags differ) and attaches click handlers by index. No marker animates on a build.
   - `updateBoard()`: updates the existing buttons in place: `called`/`pending` classes, `aria-pressed`. It adds a transient `dab` class only on a not-called → called transition and removes it on `animationend`.
-- [ ] `style.css`: move the dab `animation` from `.cell.called::after` to `.cell.called.dab::after`. Keep the `prefers-reduced-motion` rule (R-RENDER-1).
-- [ ] Call `fitText()` only after `buildBoard()` and on resize, not on every update (R-RENDER-3). Keyboard focus is kept naturally, since buttons are no longer replaced. Remove the old focus workaround if it is no longer needed.
-- [ ] Poll sync: decide between build and update by comparing `text`/`free` as well as `called`. This is also needed for §4 (R-NEWB-6).
-- [ ] Browser check:
+- [x] `style.css`: move the dab `animation` from `.cell.called::after` to `.cell.called.dab::after`. Keep the `prefers-reduced-motion` rule (R-RENDER-1).
+- [x] Call `fitText()` only after `buildBoard()` and on resize, not on every update (R-RENDER-3). Keyboard focus is kept naturally, since buttons are no longer replaced. Remove the old focus workaround if it is no longer needed.
+- [x] Poll sync: decide between build and update by comparing `text`/`free` as well as `called`. This is also needed for §4 (R-NEWB-6).
+- [x] Browser check:
   - click several cells; only the clicked one animates; earlier markers stay put across polls (a few screenshots in quick succession, or check `getAnimations()` via `browser_evaluate`);
   - a second tab of the same player: the change arrives via poll and animates only that cell;
   - admin "Created" column format;
   - no console errors.
-- [ ] Review, triage, commit, check in.
+- [x] Review, triage, commit, check in.
 
 ## 3. Board sizes and center FREE (F-4, F-5; R-SIZE-*, R-CFREE-*, R-DB-3/4)
 
