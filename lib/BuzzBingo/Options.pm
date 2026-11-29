@@ -39,3 +39,46 @@ sub normalize {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Options - validation of session options
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Options;
+  my $opts = BuzzBingo::Options::normalize({ title => 'Sync', size => 5,
+                                             targets => "a\nb", center_free => 1 });
+  # { title => 'Sync', size => 5, targets => ['a', 'b'], sound => 0, center_free => 1 }
+
+=head1 DESCRIPTION
+
+The rules for a session's options, shared by the admin C<create> action and by preset
+files (L<BuzzBingo::Preset>), so a preset can always create a valid session (D-53).
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item allowed_sizes()
+
+Returns the board sizes the admin may choose (config C<board_sizes>, default
+C<3,4,5>; R-SIZE-1). Dies with an internal error if the config contains no valid size.
+
+=item normalize(\%params)
+
+Validates and normalizes C<title>, C<size>, C<targets> (newline-separated text),
+C<sound> and C<center_free> from C<%params> and returns
+C<< { title, size, targets => [...], sound => 0|1, center_free => 0|1 } >>. Missing
+values get their defaults (config C<default_title> and C<size>, no TARGETs, off, off).
+Throws a 400 L<BuzzBingo::Error> for a size outside L</allowed_sizes()>, center FREE
+with an even size (R-CFREE-1), non-boolean flags, and the text limits of
+L<BuzzBingo::Util>.
+
+=back
+
+=cut

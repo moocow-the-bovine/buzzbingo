@@ -75,3 +75,57 @@ sub complete_lines {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Board - board generation, lines and BINGO detection
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Board;
+  my $cells  = BuzzBingo::Board::generate(5, \@targets, center_free => 1);
+  my $called = BuzzBingo::Board::initial_called($cells);
+  my $n      = BuzzBingo::Board::complete_lines(5, $called);
+
+=head1 DESCRIPTION
+
+Pure board logic, without database or HTTP. A board of size N has N*N cells in row-major
+order; each cell is C<{text =E<gt> $target, free =E<gt> false}> or
+C<{text =E<gt> undef, free =E<gt> true}> (JSON::PP booleans). Invalid sizes (anything
+but a positive integer) make every function that takes a C<$size> die with an internal
+error.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item generate($size, \@targets, %opts)
+
+Returns a new random board (arrayref of cells) for the distinct TARGETs C<@targets>:
+a random subset if there are more TARGETs than cells, all of them padded with FREE
+cells if there are fewer, shuffled (R-BOARD-1/2). With C<center_free =E<gt> 1> the
+center cell is always FREE and the other cells are filled the same way (R-CFREE-2);
+this dies for an even C<$size>.
+
+=item initial_called(\@cells)
+
+Returns the initial CALLED state for C<@cells>: FREE cells are called, all others not
+(R-BOARD-4).
+
+=item lines($size)
+
+Returns all LINEs of a board as arrayrefs of cell indexes: N rows, N columns and the two
+diagonals (cached per size).
+
+=item complete_lines($size, \@called)
+
+Returns the number of LINEs whose cells are all called. Dies if C<@called> doesn't have
+N*N entries.
+
+=back
+
+=cut

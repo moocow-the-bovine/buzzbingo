@@ -154,3 +154,114 @@ sub json_error {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Util - input normalization, tokens, randomness, clock, JSON responses
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Util;
+  my $t = BuzzBingo::Util::now();                       # always fully qualified!
+  my ($display, $key) = BuzzBingo::Util::normalize_name("  Straße ");
+  my $targets = BuzzBingo::Util::normalize_targets("a\nb\nA\n");   # ['a', 'b']
+  return BuzzBingo::Util::json_response(200, { ok => JSON::PP::true });
+
+=head1 DESCRIPTION
+
+Small helpers shared by the apps. Nothing is exported; in particular
+C<BuzzBingo::Util::now()> must always be called fully qualified, so tests can replace
+it with a fake clock (D-24).
+
+=head1 FUNCTIONS
+
+=head2 Clock
+
+=over 4
+
+=item now()
+
+The current time in epoch seconds, rounded to milliseconds (D-30).
+
+=item ms($t)
+
+Rounds the timestamp C<$t> to milliseconds and returns it as a number.
+
+=back
+
+=head2 Text normalization
+
+All of these throw a 400 L<BuzzBingo::Error> for non-string input (e.g. a JSON array,
+object or boolean from a request body).
+
+=over 4
+
+=item normalize_ws($text)
+
+Trims, maps control characters to spaces, removes invisible characters (zero-width
+space, word joiner, BOM, bidi controls; D-32) and collapses whitespace. C<undef>
+becomes C<''>.
+
+=item normalize_targets($text)
+
+Splits newline-separated TARGET text into an arrayref of distinct, normalized TARGETs
+(case-insensitive duplicates dropped, first spelling wins; empty lines dropped;
+R-ADM-3). Throws a 400 for a TARGET longer than C<max_target_len> or more than
+C<max_targets> TARGETs.
+
+=item normalize_name($name)
+
+Returns C<($display, $key)>: the normalized display name and its case-folded key
+(R-LOGIN-2). Throws a 400 for an empty or too long (C<max_name_len>) name.
+
+=item normalize_title($title)
+
+Returns the normalized title, or the C<default_title> if it is empty. Throws a 400 if
+longer than C<max_title_len>.
+
+=back
+
+=head2 Randomness
+
+=over 4
+
+=item random_bytes($n)
+
+Returns C<$n> bytes from F</dev/urandom>. Dies (internal error) if that fails.
+
+=item new_token($length)
+
+Returns a random token of C<$length> (default 12) characters from C<[a-z0-9]>,
+without modulo bias (R-SESS-1).
+
+=item seed_rng($force)
+
+Seeds Perl's RNG (used by C<List::Util::shuffle>) from F</dev/urandom>, once per
+process unless C<$force> is true (R-BOARD-2).
+
+=back
+
+=head2 JSON
+
+=over 4
+
+=item json()
+
+The shared L<JSON::PP> object for HTTP bodies (UTF-8 bytes, canonical key order).
+
+=item json_response($status, $data)
+
+Returns a PSGI response triple with C<$data> as JSON body and the headers
+C<Content-Type: application/json; charset=utf-8> and C<Cache-Control: no-store>.
+
+=item json_error($status, $message)
+
+Returns a JSON error response C<{"error": $message}> with C<$status>.
+
+=back
+
+=cut

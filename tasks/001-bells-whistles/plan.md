@@ -174,19 +174,19 @@ _Note (D-53): the option validation planned in §3 as `BuzzBingo::Admin::normali
 
 ## 7. Documentation (T-2, T-3; R-POD-*, R-APIDOC-*, R-VER-2)
 
-- [ ] POD after `__END__` in every `lib/**.pm` (R-POD-1/2):
+- [x] POD after `__END__` in every `lib/**.pm` (R-POD-1/2):
   - `NAME`, `DESCRIPTION`, and `FUNCTIONS` covering each public sub (arguments, return value, thrown `BuzzBingo::Error`s);
   - `lib/BuzzBingo.pm` also gets the module overview and the pointers to the README, specs and API docs.
-- [ ] `t/05-pod.t`: `Pod::Checker` over `lib/**.pm` (0 errors, 0 warnings); each public sub (parsed from `^sub (\w+)` without a leading `_`) appears in an `=head2`/`=item` line (R-POD-3).
-- [ ] `docs/http-api/README.md`, `player.md`, `admin.md` per R-APIDOC-1/2:
+- [x] `t/05-pod.t`: `Pod::Checker` over `lib/**.pm` (0 errors, 0 warnings); each public sub (parsed from `^sub (\w+)` without a leading `_`) appears in an `=head2`/`=item` line (R-POD-3).
+- [x] `docs/http-api/README.md`, `player.md`, `admin.md` per R-APIDOC-1/2:
   - each action: method, params, response, errors, and a `curl` example with a sample response;
   - event types;
   - the preset file format.
 
   Check the examples against the dev server.
-- [ ] Test (e.g. `t/06-apidocs.t`): every key of the `%ROUTES` tables has a `## <action>` heading in the matching docs file (R-APIDOC-4). This needs the route tables to be reachable from the test, e.g. a small `routes()` accessor in `App`/`Admin`, or parsing the source.
-- [ ] README: a "Versioning" section (`$VERSION` in `lib/BuzzBingo.pm`, a patch-level bump per feature branch before merging, per `CLAUDE.md`) and links to `docs/http-api/` and `perldoc` (R-VER-2).
-- [ ] Review (docs vs. code), triage, commit, check in.
+- [x] Test (e.g. `t/06-apidocs.t`): every key of the `%ROUTES` tables has a `## <action>` heading in the matching docs file (R-APIDOC-4). This needs the route tables to be reachable from the test, e.g. a small `routes()` accessor in `App`/`Admin`, or parsing the source.
+- [x] README: a "Versioning" section (`$VERSION` in `lib/BuzzBingo.pm`, a patch-level bump per feature branch before merging, per `CLAUDE.md`) and links to `docs/http-api/` and `perldoc` (R-VER-2).
+- [x] Review (docs vs. code), triage, commit, check in.
 
 ## 8. Wrap-up
 

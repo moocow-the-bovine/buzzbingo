@@ -48,3 +48,56 @@ sub db_path {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Config - settings with defaults and environment overrides
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Config;
+  my $poll_ms = BuzzBingo::Config->get('poll_ms');
+  my $db      = BuzzBingo::Config->db_path;
+
+=head1 DESCRIPTION
+
+All settings have defaults here and can be overridden by an environment variable
+C<BUZZBINGO_E<lt>KEYE<gt>> (key upper-cased, e.g. C<BUZZBINGO_POLL_MS>). Under Apache
+these are C<SetEnv> lines; for C<plackup> and tests, plain environment variables.
+C<%ENV> is consulted on every call, so tests can change settings with C<local $ENV{...}>.
+An empty variable counts as unset.
+
+Keys: C<data_dir>, C<db_file>, C<poll_ms>, C<debounce_s>, C<size> (default board
+size), C<board_sizes> (comma-separated allowed sizes), C<max_targets>,
+C<max_target_len>, C<max_name_len>, C<max_title_len>, C<default_title>, C<base_url>,
+C<preset_dir>. F<README.md> has the table with defaults and meanings.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item BuzzBingo::Config->get($key)
+
+Returns the setting C<$key>: the environment override if set and non-empty, else the
+default (which may be C<undef>, as for C<base_url>). Dies (an internal error, not a
+L<BuzzBingo::Error>) for an unknown key.
+
+=item BuzzBingo::Config->db_path
+
+Returns the full path of the SQLite database: C<data_dir> joined with C<db_file>.
+
+=item app_root()
+
+Returns the absolute path of the app's checkout (two levels above this file).
+
+=item all_keys()
+
+Returns the sorted list of all setting keys.
+
+=back
+
+=cut

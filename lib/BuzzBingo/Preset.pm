@@ -110,3 +110,61 @@ sub _client {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Preset - session presets as JSON files
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Preset;
+  my $presets = BuzzBingo::Preset::load_all();      # [{name, title, size, targets, ...}, ...]
+  my $preset  = BuzzBingo::Preset::from_session($sessions_row);
+
+=head1 DESCRIPTION
+
+Presets are JSON files C<E<lt>nameE<gt>.json> in the preset directory (config
+C<preset_dir>, default F<presets/> in the checkout; R-PRESET-1), each an object with
+the optional keys C<title>, C<size>, C<targets> (array of strings), C<sound> and
+C<center_free> (R-PRESET-2). They are validated like the admin C<create> action
+(L<BuzzBingo::Options>). The app never writes presets; the admin page shows existing
+sessions as preset JSON for copy & paste (R-PRESET-6).
+
+Presets are returned as
+C<< { title, size, targets => [...], sound, center_free } >> with JSON::PP booleans;
+L</load_all()> adds the C<name>.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item load_all()
+
+Returns all valid presets, sorted by name (case-insensitive). Ignores files whose name
+starts with C<.>, files not ending in C<.json> and anything that isn't a plain file.
+Unreadable or invalid files are skipped with a warning on STDERR naming the file and
+the reason (R-PRESET-3). A missing directory means no presets.
+
+=item load_file($path)
+
+Reads, decodes (UTF-8, a leading BOM is tolerated) and validates one preset file of at
+most 64 KiB. Dies with the reason (a string or L<BuzzBingo::Error>) if it is unusable.
+
+=item from_data(\%data)
+
+Validates a decoded preset object and returns the normalized preset. Missing keys get
+the create form's defaults, unknown keys are ignored. Dies like L</"load_file($path)">.
+
+=item from_session(\%row)
+
+Returns the preset for a row of the C<sessions> table (columns C<title>, C<size>,
+C<targets>, C<sound>, C<center_free>): the export behind the admin page's "Preset"
+button.
+
+=back
+
+=cut

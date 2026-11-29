@@ -163,9 +163,20 @@ prove -l t
 
 The tests cover the core modules, both JSON APIs over HTTP (with a fake clock, so there are no sleeps), the real CGI scripts as subprocesses, and the dev server. The front-end has no automated tests; it is checked in a browser (see `CLAUDE.md`).
 
+### Documentation
+
+- `docs/http-api/`: reference for the player and admin JSON APIs, with `curl` examples.
+- POD in every module: `perldoc lib/BuzzBingo.pm` gives an overview of the modules, and `perldoc lib/BuzzBingo/Board.pm` etc. covers each one (`t/05-pod.t` checks it).
+- `tasks/*/spec.md` and `tasks/*/context.md`: specifications and decision logs, one directory per task branch.
+
+### Versioning
+
+The app version lives in one place, `$VERSION` in `lib/BuzzBingo.pm`. Both pages show it in their footer, and every API response carries it in the `X-BuzzBingo-Version` header. Every feature branch bumps it once, before it is merged to `main`. By default that's the last (patch) number, unless the task says otherwise.
+
 ### Layout
 
 ```
+lib/BuzzBingo.pm app version ($VERSION) and module overview (POD)
 lib/BuzzBingo/   Perl modules: Config, Error, Util, Board, DB, Web (shared PSGI plumbing),
                  Options (session option checks), Preset (preset files),
                  App (player API), Admin (admin API)
@@ -174,6 +185,7 @@ www/             what Apache serves: index.html, app.js, style.css, api.cgi,
 bin/dev.psgi     local dev server
 deploy/          Apache config snippet
 presets/         session presets (JSON)
+docs/http-api/   HTTP API reference
 data/            SQLite database (git-ignored)
 t/               tests
 ```

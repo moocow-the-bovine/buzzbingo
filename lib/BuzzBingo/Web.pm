@@ -127,3 +127,68 @@ sub bool_param {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Web - shared PSGI plumbing for the JSON APIs
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::Web;
+  my %ROUTES = (
+      poll => { method => 'GET',  handler => \&_poll },
+      cell => { method => 'POST', handler => \&_cell },
+  );
+  sub to_app { return BuzzBingo::Web::dispatch(\%ROUTES) }
+
+  sub _cell {
+      my ($params, $req) = @_;
+      my $index = BuzzBingo::Web::int_param($params, 'index');
+      ...
+      return { ... };    # sent as JSON with status 200
+  }
+
+=head1 DESCRIPTION
+
+Both APIs take an C<action> query parameter and return JSON (D-34). This module parses
+parameters (UTF-8 query string, overlaid for POST by a JSON object body of at most
+64 KiB), dispatches to the action's handler, and maps errors:
+L<BuzzBingo::Error> to its status, anything else to a generic 500 with the details on
+STDERR. Every response, errors included, carries the header
+C<X-BuzzBingo-Version> (R-VER-3).
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item dispatch(\%routes, %opts)
+
+Returns a PSGI app. C<%routes> maps action names to
+C<< { method => 'GET'|'POST', handler => sub ($params, $req) { ... } } >>; the handler
+returns a data structure to send as JSON. Unknown actions give 400, the wrong HTTP
+method 405, invalid UTF-8 or malformed JSON 400, too large bodies 413. Option
+C<before =E<gt> sub ($req, $route) { ... }> runs before the handler and may throw a
+L<BuzzBingo::Error> (used for the admin CSRF check).
+
+=item int_param(\%params, $key)
+
+Returns C<< $params->{$key} >> as a non-negative integer (at most 9 digits), or throws a
+400 L<BuzzBingo::Error>.
+
+=item num_param(\%params, $key)
+
+Returns C<< $params->{$key} >> as a non-negative number (a timestamp, up to 6 decimals),
+or throws a 400.
+
+=item bool_param(\%params, $key)
+
+Returns C<< $params->{$key} >> as 1 or 0: accepts JSON booleans and C<0>/C<1>, else
+throws a 400.
+
+=back
+
+=cut

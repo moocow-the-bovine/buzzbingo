@@ -145,3 +145,50 @@ sub _delete {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::Admin - the admin JSON API
+
+=head1 SYNOPSIS
+
+  # www/admin/api.cgi (behind Apache Basic Auth)
+  use BuzzBingo::Admin;
+  Plack::Handler::CGI->new->run(BuzzBingo::Admin->to_app);
+
+=head1 DESCRIPTION
+
+The PSGI app behind F<www/admin/api.cgi>, with the actions C<info>, C<create>, C<list>,
+C<delete>, C<presets> and C<preset>. See F<docs/http-api/admin.md> for parameters and
+responses.
+
+Authentication is Apache's job (Basic Auth on F<admin/>, R-ADM-1, D-04); this module has
+no auth code. As a cheap CSRF guard, POST requests must carry the header
+C<X-Requested-With: buzzbingo> (R-API-1), else 403.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item BuzzBingo::Admin->to_app
+
+Returns the PSGI app.
+
+=item base_url($req)
+
+Returns the app's public base URL without a trailing slash, e.g.
+C<https://host/buzzbingo>: config C<base_url> if set, else derived from the request
+(scheme, host and C<SCRIPT_NAME> minus the trailing F</admin/E<lt>scriptE<gt>>; D-18,
+D-36).
+
+=item session_url($base, $id)
+
+Returns the shareable session URL C<E<lt>baseE<gt>/?s=E<lt>idE<gt>>.
+
+=back
+
+=cut

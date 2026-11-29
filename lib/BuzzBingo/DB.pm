@@ -147,3 +147,63 @@ sub to_json   { return $JSON_DB->encode($_[0]) }
 sub from_json { return $JSON_DB->decode($_[0]) }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::DB - SQLite connection, schema, migrations, transactions
+
+=head1 SYNOPSIS
+
+  use BuzzBingo::DB;
+  my $row = BuzzBingo::DB::dbh()->selectrow_hashref('SELECT ... WHERE id = ?', undef, $id);
+  my $result = BuzzBingo::DB::txn(sub {
+      my $dbh = shift;
+      ...    # runs inside BEGIN IMMEDIATE
+  });
+
+=head1 DESCRIPTION
+
+Manages one cached DBI handle to the database at C<< BuzzBingo::Config->db_path >>
+(creating the data directory if needed), with C<foreign_keys>, WAL journal mode and a
+3 s busy timeout. The schema is created on first use. Older databases are migrated
+automatically: C<%MIGRATIONS> maps a target schema version to its SQL statements, and
+all steps from C<PRAGMA user_version + 1> to C<SCHEMA_VERSION> run in one write
+transaction, which re-checks the version under the lock (R-DB-4, D-50). The current
+schema version is 2.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item dbh()
+
+Returns the cached database handle, connecting (and bootstrapping/migrating the schema)
+first if needed. Reconnects when the configured DB path changed (e.g. in tests). Dies
+with a clear message if the data directory isn't writable.
+
+=item disconnect()
+
+Closes and forgets the cached handle (test hook).
+
+=item txn($code)
+
+Runs C<< $code->($dbh) >> inside an explicit C<BEGIN IMMEDIATE> transaction (the write
+lock is taken up front; R-DB-2, D-31/D-33). Commits on success and returns the code's
+result (list or scalar, depending on the calling context); rolls back and re-throws
+on any error, including a failed C<BEGIN>.
+
+=item to_json($data)
+
+Encodes C<$data> as JSON text (character string, canonical) for TEXT columns.
+
+=item from_json($text)
+
+Decodes JSON text from a TEXT column.
+
+=back
+
+=cut

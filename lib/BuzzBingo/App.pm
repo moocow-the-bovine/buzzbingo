@@ -1,5 +1,5 @@
 package BuzzBingo::App;
-# Player JSON API (spec §8.1): session, login, cell, poll.
+# Player JSON API (spec §8.1 + task 001 §8.1): session, login, cell, newboard, poll.
 use strict;
 use warnings;
 use utf8;
@@ -232,3 +232,41 @@ sub _poll {
 }
 
 1;
+
+__END__
+
+=encoding utf8
+
+=head1 NAME
+
+BuzzBingo::App - the player JSON API
+
+=head1 SYNOPSIS
+
+  # www/api.cgi
+  use BuzzBingo::App;
+  Plack::Handler::CGI->new->run(BuzzBingo::App->to_app);
+
+=head1 DESCRIPTION
+
+The PSGI app behind F<www/api.cgi>, with the actions C<session>, C<login>, C<cell>,
+C<newboard> and C<poll>. See F<docs/http-api/player.md> for parameters and responses.
+
+Every action that reads or writes events takes its timestamp inside a
+C<BEGIN IMMEDIATE> transaction, and the poll cursor handed to clients lags 1 ms behind
+the request time, so each event is delivered exactly once (D-09, D-33, D-35).
+CALL events become visible after the debounce delay and are cancelled by an un-call
+within it (R-NOTIF-4); BINGO events are emitted whenever a click increases the number
+of complete lines (R-BINGO-2).
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item BuzzBingo::App->to_app
+
+Returns the PSGI app.
+
+=back
+
+=cut
