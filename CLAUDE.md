@@ -43,7 +43,7 @@ Read the current task's spec, plan and context before doing any work, plus `task
    - **decline**: give a one-line reason;
    - **defer**: add it to "Maybe later" in `context.md`.
 4. If the fixes were non-trivial, review again. At most **3 review rounds** per section.
-5. The coordinator commits on branch `initial-build`. One or more small commits per section are fine. The commit message lists declined and deferred findings, one line each.
+5. The coordinator commits on the current task's branch (`git branch --show-current`), never on `main`. One or more small commits per section are fine. The commit message lists declined and deferred findings, one line each.
 6. **Milestone check-in:** after each `## N.` section, the coordinator reports to the owner and waits for an OK before starting the next section.
 
 ## Browser checks (front-end; D-39)
@@ -80,3 +80,4 @@ Read the current task's spec, plan and context before doing any work, plus `task
 - Answered `> quote block` questions in any doc get folded into the docs, and the quotes are then removed.
 - Commit messages end with the attribution trailer given by the harness.
 - Don't touch `main`; the owner merges `<branch>` → `main` manually (D-23).
+- Versioning (D-44): every feature branch bumps `$VERSION` in `lib/BuzzBingo.pm` once, before it is merged to `main`. The bump is a commit of its own on the branch, done when the branch's last plan section is finished. Bump only the patch-level (least significant component) unless the plan, spec, context, or owner specifies otherwise.
